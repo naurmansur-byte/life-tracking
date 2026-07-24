@@ -320,15 +320,44 @@
       background: var(--accent-soft); padding: 3px 7px; border-radius: 999px;
       text-transform: uppercase; letter-spacing: 0.04em;
     }
+    .task-badge.private {
+      color: var(--muted);
+      background: rgba(20,33,43,0.06);
+    }
+    .share-btn {
+      border: none; background: rgba(20,33,43,0.04);
+      width: 32px; height: 32px; border-radius: 10px;
+      display: grid; place-items: center; cursor: pointer;
+      color: var(--muted); flex-shrink: 0; padding: 0;
+    }
+    .share-btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+    .share-btn.on {
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
     .task-del {
       border: none; background: none; color: #c4cdd4;
       font-size: 1.1rem; cursor: pointer; padding: 4px 6px;
     }
     .task-del:active { color: var(--danger); }
+    .shared-task-list { margin-top: 8px; padding-left: 46px; }
+    .shared-task-item {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 0.78rem; color: var(--muted); padding: 4px 0;
+    }
+    .shared-task-item.done { text-decoration: line-through; opacity: 0.65; }
+    .shared-dot {
+      width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0;
+    }
+    .member-row.expandable { cursor: pointer; }
+    .member-detail {
+      grid-column: 1 / -1;
+      padding: 0 0 8px 46px;
+    }
 
     .composer {
       display: grid;
-      grid-template-columns: 1fr auto;
+      grid-template-columns: 1fr;
       gap: 8px;
       margin-top: 12px;
     }
@@ -340,15 +369,16 @@
       font: inherit;
       font-size: 0.85rem;
       outline: none;
+      width: 100%;
     }
     .composer input:focus { border-style: solid; border-color: var(--accent); }
-    .composer-actions { display: flex; gap: 6px; }
+    .composer-actions { display: flex; gap: 6px; flex-wrap: wrap; }
     .chip {
       border: 1px solid var(--line);
       background: var(--surface-solid);
       color: var(--muted);
       border-radius: 12px;
-      padding: 0 10px;
+      padding: 10px 10px;
       font: inherit;
       font-size: 0.72rem;
       font-weight: 600;
@@ -358,7 +388,8 @@
     .chip.on { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
     .add-btn {
       background: var(--ink); color: white; border: none; border-radius: 12px;
-      padding: 0 14px; font: inherit; font-weight: 600; font-size: 0.8rem; cursor: pointer;
+      padding: 10px 14px; font: inherit; font-weight: 600; font-size: 0.8rem; cursor: pointer;
+      margin-left: auto;
     }
 
     .empty {
@@ -610,6 +641,8 @@
     let selectedDay = null;
     let selectedGroupId = null;
     let taskMode = 'once'; // once | daily
+    let shareNewTasks = false; // default: private
+    let expandedMemberUid = null;
     let unsubscribers = [];
 
     const state = {
@@ -827,6 +860,7 @@
           completed: false,
           date: today,
           type: 'daily',
+          shared: !!tpl.shared,
           templateId: tpl.id,
           createdAt: firebase.firestore.FieldValue.serverTimestamp()
         });
@@ -845,14 +879,22 @@
         const rings = {};
         state.user.rings.forEach(r => { rings[r.id] = ringProgress(r.id, today); });
         const overall = dayProgress(today);
+        const sharedTasks = state.tasks
+          .filter(t => t.date === today && t.shared)
+          .map(t => ({
+            text: t.text,
+            ringId: t.ringId,
+            completed: !!t.completed,
+            type: t.type || 'once'
+          }));
         const streak = computeStreak(overall);
-        const key = JSON.stringify({ today, overall, rings, streak });
+        const key = JSON.stringify({ today, overall, rings, streak, sharedTasks });
         if (key === _lastSnapKey) return;
         _lastSnapKey = key;
         const payload = { overall, rings, updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
         try {
           await db.collection('users').doc(currentUser.uid).set({
-            todayProgress: { date: today, overall, rings },
+            todayProgress: { date: today, overall, rings, sharedTasks },
             streak
           }, { merge: true });
           await db.collection('users').doc(currentUser.uid).collection('dayHistory').doc(today).set(payload, { merge: true });
@@ -926,22 +968,24 @@
       const text = input.value.trim();
       if (!text) return;
       const today = todayStr();
+      const shared = !!shareNewTasks;
       if (taskMode === 'daily') {
         const tpl = await db.collection('users').doc(currentUser.uid).collection('templates').add({
-          text, ringId, active: true, createdAt: firebase.firestore.FieldValue.serverTimestamp()
+          text, ringId, active: true, shared,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
         });
         await db.collection('users').doc(currentUser.uid).collection('tasks').add({
-          text, ringId, completed: false, date: today, type: 'daily', templateId: tpl.id,
+          text, ringId, completed: false, date: today, type: 'daily', shared, templateId: tpl.id,
           createdAt: firebase.firestore.FieldValue.serverTimestamp()
         });
       } else {
         await db.collection('users').doc(currentUser.uid).collection('tasks').add({
-          text, ringId, completed: false, date: today, type: 'once',
+          text, ringId, completed: false, date: today, type: 'once', shared,
           createdAt: firebase.firestore.FieldValue.serverTimestamp()
         });
       }
       input.value = '';
-      toast(taskMode === 'daily' ? 'Ежедневная задача добавлена' : 'Задача на сегодня');
+      toast(shared ? 'Задача видна в группах' : 'Задача только для вас');
     }
 
     async function toggleTask(id) {
@@ -949,6 +993,19 @@
       if (!task) return;
       await db.collection('users').doc(currentUser.uid).collection('tasks').doc(id)
         .update({ completed: !task.completed });
+    }
+
+    async function toggleTaskShare(id) {
+      const task = state.tasks.find(t => t.firestoreId === id);
+      if (!task) return;
+      const shared = !task.shared;
+      await db.collection('users').doc(currentUser.uid).collection('tasks').doc(id)
+        .update({ shared });
+      if (task.templateId) {
+        await db.collection('users').doc(currentUser.uid).collection('templates').doc(task.templateId)
+          .update({ shared });
+      }
+      toast(shared ? 'Теперь видно в группах' : 'Скрыто из групп');
     }
 
     async function deleteTask(id) {
@@ -1098,6 +1155,9 @@
         ? state.user.rings
         : state.user.rings.filter(r => r.id === state.selectedRing);
 
+      const eyeOn = `<svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>`;
+      const eyeOff = `<svg viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.1A11 11 0 0 1 12 5c6.5 0 10 7 10 7a18 18 0 0 1-4.2 4.8"/><path d="M6.1 6.1C4 7.8 2.5 10 2 12c0 0 3.5 7 10 7a10 10 0 0 0 4-.8"/></svg>`;
+
       let html = '';
       ringsToShow.forEach((ring, idx) => {
         const color = ring.color || RING_COLORS[idx] || RING_COLORS[0];
@@ -1116,6 +1176,11 @@
                   <div class="check">✓</div>
                   <div class="task-text">${escapeHtml(t.text)}</div>
                   ${t.type === 'daily' ? '<span class="task-badge">каждый день</span>' : ''}
+                  <span class="task-badge ${t.shared ? '' : 'private'}">${t.shared ? 'в группе' : 'лично'}</span>
+                  <button class="share-btn ${t.shared ? 'on' : ''}" title="${t.shared ? 'Скрыть из групп' : 'Показать в группах'}"
+                    onclick="event.stopPropagation();toggleTaskShare('${t.firestoreId}')">
+                    ${t.shared ? eyeOn : eyeOff}
+                  </button>
                   <button class="task-del" onclick="event.stopPropagation();deleteTask('${t.firestoreId}')">×</button>
                 </div>`).join('') : '<div class="empty">Пока нет задач — добавьте первую</div>'}
             </div>
@@ -1125,6 +1190,7 @@
               <div class="composer-actions">
                 <button class="chip ${taskMode==='once'?'on':''}" id="modeOnce" type="button">1 день</button>
                 <button class="chip ${taskMode==='daily'?'on':''}" id="modeDaily" type="button">каждый день</button>
+                <button class="chip ${shareNewTasks?'on':''}" id="modeShare" type="button">${shareNewTasks ? 'в группе' : 'лично'}</button>
                 <button class="add-btn" id="addBtn" type="button">+</button>
               </div>
             </div>` : ''}
@@ -1133,7 +1199,7 @@
 
       if (state.selectedRing === 'all') {
         html = `
-          <div class="share-note">Выберите кольцо сверху, чтобы открыть его задачи. Активное кольцо останется ярким, остальные — приглушёнными.</div>
+          <div class="share-note">Выберите кольцо сверху. Иконка глаза на задаче решает: видно в группах или только вам.</div>
           ${html}
           <div class="panel">
             <div class="panel-head"><h2>Общий день</h2><span class="panel-meta">${dayProgress()}%</span></div>
@@ -1150,6 +1216,7 @@
         document.getElementById('addInput')?.addEventListener('keydown', e => { if (e.key === 'Enter') add(); });
         document.getElementById('modeOnce')?.addEventListener('click', () => { taskMode = 'once'; renderProgressTab(); });
         document.getElementById('modeDaily')?.addEventListener('click', () => { taskMode = 'daily'; renderProgressTab(); });
+        document.getElementById('modeShare')?.addEventListener('click', () => { shareNewTasks = !shareNewTasks; renderProgressTab(); });
         setTimeout(() => document.getElementById('addInput')?.focus(), 80);
       }
     }
@@ -1226,7 +1293,7 @@
           const members = state.groupMembers[selectedGroupId] || await loadGroupMembers(selectedGroupId);
           const today = todayStr();
           document.getElementById('tabContent').innerHTML = `
-            <button class="back-link" onclick="selectedGroupId=null;renderAll()">← Все группы</button>
+            <button class="back-link" onclick="selectedGroupId=null;expandedMemberUid=null;renderAll()">← Все группы</button>
             <div class="panel">
               <div class="group-top">
                 <div class="group-avatar">${escapeHtml((group.name||'?')[0].toUpperCase())}</div>
@@ -1236,8 +1303,8 @@
                 </div>
               </div>
               <div class="share-note" style="margin-top:12px">
-                В группе виден <strong>процент по кольцам</strong> за день — не текст задач.
-                Так можно соревноваться и поддерживать друг друга, не раскрывая личные дела.
+                Всегда видны <strong>проценты колец</strong>. Текст задачи — только если человек сам отметил её как «в группе».
+                Нажмите на участника, чтобы увидеть его открытые задачи.
               </div>
               <div class="row-actions">
                 <button class="btn-sm" onclick="copyText('${group.inviteCode}')">Копировать код</button>
@@ -1252,18 +1319,31 @@
                 const fresh = tp.date === today;
                 const overall = fresh ? (tp.overall || 0) : 0;
                 const rings = m.rings || DEFAULT_RINGS;
-                return `<div class="member-row">
+                const shared = fresh ? (tp.sharedTasks || []) : [];
+                const open = expandedMemberUid === m.uid;
+                const ringName = (id) => rings.find(r => r.id === id)?.name || '';
+                const ringColor = (id, i=0) => rings.find(r => r.id === id)?.color || RING_COLORS[i] || RING_COLORS[0];
+                return `<div class="member-row expandable" onclick="toggleMemberExpand('${m.uid}')">
                   <div class="ava">${escapeHtml((m.name||'?')[0].toUpperCase())}</div>
                   <div>
                     <div style="font-weight:600;font-size:0.9rem">${escapeHtml(m.name)}</div>
                     <div class="mini-rings" style="margin-top:6px">
-                      ${rings.map((r,i) => {
+                      ${rings.map((r) => {
                         const p = fresh ? (tp.rings?.[r.id] || 0) : 0;
                         return `<span title="${escapeHtml(r.name)}: ${p}%" style="width:10px;height:10px;border-radius:50%;display:inline-block;background:${progressColor(p)}"></span>`;
                       }).join('')}
+                      ${shared.length ? `<span style="font-size:0.65rem;color:var(--muted);margin-left:4px">${shared.length} откр.</span>` : ''}
                     </div>
                   </div>
                   <strong style="color:${progressColor(overall)}">${overall}%</strong>
+                  ${open ? `<div class="member-detail" onclick="event.stopPropagation()">
+                    ${shared.length ? shared.map((t,i) => `
+                      <div class="shared-task-item ${t.completed ? 'done' : ''}">
+                        <span class="shared-dot" style="background:${ringColor(t.ringId, i)}"></span>
+                        <span>${escapeHtml(t.text)}</span>
+                        <span style="margin-left:auto;font-size:0.65rem">${escapeHtml(ringName(t.ringId))}</span>
+                      </div>`).join('') : '<div class="empty" style="padding:8px 0;text-align:left">Нет открытых задач</div>'}
+                  </div>` : ''}
                 </div>`;
               }).join('') || '<div class="empty">Пока никого нет</div>'}
             </div>`;
@@ -1273,8 +1353,8 @@
 
       document.getElementById('tabContent').innerHTML = `
         <div class="share-note">
-          <strong>Как делиться прогрессом:</strong> группа видит только проценты колец и общий день.
-          Названия задач остаются приватными. Можно создать отдельные группы — например «Друзья» и «Работа».
+          <strong>Гибкий шаринг:</strong> проценты колец видны всегда, а текст задачи — только если вы включили «в группе».
+          Личные задачи остаются скрытыми.
         </div>
         <div class="panel">
           <div class="panel-head"><h2>Новая группа</h2></div>
@@ -1304,6 +1384,11 @@
       document.getElementById('joinGroupBtn')?.addEventListener('click', () => {
         joinGroupByCode(document.getElementById('joinCode').value);
       });
+    }
+
+    function toggleMemberExpand(uid) {
+      expandedMemberUid = expandedMemberUid === uid ? null : uid;
+      renderGroupsTab();
     }
 
     function openGroup(id) {
@@ -1358,7 +1443,7 @@
         <div class="panel">
           <div class="panel-head"><h2>Приватность в группах</h2></div>
           <p style="font-size:0.82rem;color:var(--muted);line-height:1.45;margin-bottom:8px">
-            Друзья видят проценты ваших колец и общий день. Текст задач не публикуется — это безопасный баланс между accountability и приватностью.
+            Проценты колец видны участникам всегда. Текст задачи — только если вы отметили её как «в группе» (иконка глаза). По умолчанию задачи личные.
           </p>
         </div>`;
 
@@ -1387,6 +1472,7 @@
     window.selectRing = selectRing;
     window.switchTab = switchTab;
     window.toggleTask = toggleTask;
+    window.toggleTaskShare = toggleTaskShare;
     window.deleteTask = deleteTask;
     window.openGroup = openGroup;
     window.leaveGroup = leaveGroup;
@@ -1396,10 +1482,15 @@
     window.closeModal = closeModal;
     window.createGroup = createGroup;
     window.joinGroupByCode = joinGroupByCode;
+    window.toggleMemberExpand = toggleMemberExpand;
     window.renderAll = renderAll;
     Object.defineProperty(window, 'selectedGroupId', {
       get: () => selectedGroupId,
       set: v => { selectedGroupId = v; }
+    });
+    Object.defineProperty(window, 'expandedMemberUid', {
+      get: () => expandedMemberUid,
+      set: v => { expandedMemberUid = v; }
     });
 
     if ('serviceWorker' in navigator) {
