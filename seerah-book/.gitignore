@@ -1,0 +1,7 @@
+# Copyrighted source PDFs (keep local / uploads only)
+*.pdf
+sources/books/
+sources/extracted/
+
+# Large raw dumps
+data/playlist-raw.txt
