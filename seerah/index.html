@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Сира ан-Набий ﷺ — книга</title>
+  <meta name="description" content="Историко-исследовательское изложение жизни Пророка Мухаммада ﷺ" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;0,7..72,700;1,7..72,400&family=Manrope:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #14241c;
+      --ink-soft: #2a4034;
+      --forest: #1e4d3a;
+      --moss: #3d6b54;
+      --gold: #b08a3c;
+      --gold-soft: #c4a35a;
+      --paper: #eef1ea;
+      --paper-deep: #e2e7de;
+      --panel: #f7faf5;
+      --muted: #5c6f64;
+      --line: rgba(30, 77, 58, 0.14);
+      --shadow: 0 18px 50px rgba(20, 36, 28, 0.18);
+      --radius: 18px;
+      --reader-width: 42rem;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: "Literata", Georgia, serif;
+      background:
+        radial-gradient(ellipse 80% 50% at 10% -10%, rgba(176, 138, 60, 0.18), transparent 55%),
+        radial-gradient(ellipse 60% 40% at 100% 0%, rgba(61, 107, 84, 0.22), transparent 50%),
+        linear-gradient(165deg, #0d1a14 0%, #163226 42%, #1a3a2c 100%);
+      background-attachment: fixed;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.07;
+      background-image:
+        linear-gradient(30deg, transparent 40%, rgba(255,255,255,.4) 41%, transparent 42%),
+        linear-gradient(-30deg, transparent 40%, rgba(255,255,255,.25) 41%, transparent 42%);
+      background-size: 28px 48px;
+      z-index: 0;
+    }
+
+    .shell {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow: auto;
+      padding: 1.4rem 1rem 2rem;
+      background: rgba(10, 22, 17, 0.72);
+      backdrop-filter: blur(14px);
+      border-right: 1px solid rgba(196, 163, 90, 0.18);
+      color: #dce6df;
+    }
+
+    .brand {
+      padding: 0.4rem 0.6rem 1.2rem;
+      border-bottom: 1px solid rgba(196, 163, 90, 0.2);
+      margin-bottom: 1rem;
+      animation: rise 0.8s ease both;
+    }
+    .brand .arabic {
+      font-family: Amiri, serif;
+      font-size: 1.35rem;
+      color: var(--gold-soft);
+      letter-spacing: 0.04em;
+      margin-bottom: 0.35rem;
+    }
+    .brand h1 {
+      font-family: Manrope, sans-serif;
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin: 0 0 0.35rem;
+      line-height: 1.25;
+      color: #f3f7f2;
+    }
+    .brand p {
+      margin: 0;
+      font-size: 0.78rem;
+      line-height: 1.45;
+      color: #9fb3a7;
+      font-family: Manrope, sans-serif;
+    }
+
+    .toc-part {
+      margin: 1rem 0 0.35rem;
+      padding: 0 0.55rem;
+      font-family: Manrope, sans-serif;
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--gold-soft);
+      opacity: 0.9;
+    }
+    .toc-list { list-style: none; margin: 0; padding: 0; }
+    .toc-list button {
+      width: 100%;
+      text-align: left;
+      border: 0;
+      background: transparent;
+      color: #c9d6ce;
+      padding: 0.55rem 0.65rem;
+      border-radius: 10px;
+      cursor: pointer;
+      font-family: Manrope, sans-serif;
+      font-size: 0.86rem;
+      line-height: 1.35;
+      transition: background 0.2s, color 0.2s, transform 0.2s;
+    }
+    .toc-list button:hover {
+      background: rgba(196, 163, 90, 0.12);
+      color: #fff;
+    }
+    .toc-list button.active {
+      background: linear-gradient(90deg, rgba(176,138,60,0.28), rgba(61,107,84,0.18));
+      color: #fff;
+      box-shadow: inset 3px 0 0 var(--gold);
+    }
+
+    .main {
+      padding: 1.5rem clamp(1rem, 3vw, 2.5rem) 3rem;
+    }
+
+    .hero {
+      max-width: 52rem;
+      margin: 0 auto 1.5rem;
+      padding: clamp(2rem, 5vw, 3.5rem);
+      border-radius: 28px;
+      background:
+        linear-gradient(135deg, rgba(247,250,245,0.96), rgba(238,241,234,0.92)),
+        var(--panel);
+      box-shadow: var(--shadow);
+      animation: rise 0.9s ease both;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::after {
+      content: "";
+      position: absolute;
+      inset: auto -10% -40% 40%;
+      height: 70%;
+      background: radial-gradient(circle, rgba(61,107,84,0.18), transparent 65%);
+      pointer-events: none;
+    }
+    .hero .arabic {
+      font-family: Amiri, serif;
+      font-size: clamp(1.6rem, 3vw, 2.2rem);
+      color: var(--forest);
+      margin-bottom: 0.75rem;
+    }
+    .hero h2 {
+      font-family: Manrope, sans-serif;
+      font-size: clamp(1.8rem, 4vw, 2.8rem);
+      margin: 0 0 0.6rem;
+      color: var(--ink);
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+    }
+    .hero .lead {
+      font-size: 1.05rem;
+      color: var(--ink-soft);
+      max-width: 36rem;
+      margin: 0 0 1.4rem;
+      line-height: 1.6;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+    .btn {
+      font-family: Manrope, sans-serif;
+      border: 0;
+      border-radius: 999px;
+      padding: 0.75rem 1.25rem;
+      font-weight: 600;
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s, background 0.2s;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--forest), #2f6a50);
+      color: #f7faf5;
+      box-shadow: 0 10px 24px rgba(30, 77, 58, 0.28);
+    }
+    .btn-ghost {
+      background: transparent;
+      color: var(--forest);
+      border: 1px solid rgba(30, 77, 58, 0.28);
+    }
+
+    .reader {
+      max-width: var(--reader-width);
+      margin: 0 auto;
+      background: var(--panel);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: clamp(1.4rem, 3vw, 2.6rem);
+      animation: fadeIn 0.45s ease both;
+      border: 1px solid rgba(255,255,255,0.4);
+    }
+    .reader.hidden { display: none; }
+    .hero.hidden { display: none; }
+
+    .chapter-meta {
+      font-family: Manrope, sans-serif;
+      font-size: 0.78rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--moss);
+      margin-bottom: 0.75rem;
+    }
+    .content h1 {
+      font-family: Manrope, sans-serif;
+      font-size: clamp(1.45rem, 2.6vw, 1.9rem);
+      line-height: 1.25;
+      margin: 0 0 1.2rem;
+      color: var(--ink);
+    }
+    .content h2 {
+      font-family: Manrope, sans-serif;
+      font-size: 1.2rem;
+      margin: 2rem 0 0.8rem;
+      color: var(--forest);
+    }
+    .content h3 {
+      font-family: Manrope, sans-serif;
+      font-size: 1.05rem;
+      margin: 1.5rem 0 0.6rem;
+      color: var(--ink-soft);
+    }
+    .content p {
+      font-size: 1.05rem;
+      line-height: 1.75;
+      margin: 0 0 1rem;
+      color: var(--ink);
+    }
+    .content li {
+      font-size: 1.02rem;
+      line-height: 1.65;
+      margin-bottom: 0.35rem;
+    }
+    .content ul, .content ol { margin: 0 0 1rem; padding-left: 1.3rem; }
+    .content blockquote {
+      margin: 1.2rem 0;
+      padding: 0.9rem 1.1rem;
+      border-right: none;
+      border-left: 3px solid var(--gold);
+      background: var(--paper);
+      border-radius: 0 12px 12px 0;
+      color: var(--ink-soft);
+    }
+    .content blockquote p { margin: 0; }
+    .content hr {
+      border: 0;
+      border-top: 1px solid var(--line);
+      margin: 2rem 0;
+    }
+    .content table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1rem 0 1.4rem;
+      font-size: 0.92rem;
+    }
+    .content td {
+      border: 1px solid var(--line);
+      padding: 0.45rem 0.55rem;
+      vertical-align: top;
+    }
+    .content code {
+      font-family: ui-monospace, monospace;
+      font-size: 0.88em;
+      background: var(--paper-deep);
+      padding: 0.1em 0.35em;
+      border-radius: 4px;
+    }
+    .content a { color: var(--forest); }
+
+    .nav-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-top: 2rem;
+      padding-top: 1.2rem;
+      border-top: 1px solid var(--line);
+    }
+    .nav-row .btn { flex: 1; max-width: 48%; }
+
+    .progress {
+      position: fixed;
+      top: 0; left: 0; height: 3px;
+      background: linear-gradient(90deg, var(--gold), var(--moss));
+      width: 0;
+      z-index: 20;
+      transition: width 0.15s linear;
+    }
+
+    .mobile-bar {
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      padding: 0.7rem 1rem;
+      background: rgba(10, 22, 17, 0.9);
+      backdrop-filter: blur(10px);
+      color: #eef1ea;
+      font-family: Manrope, sans-serif;
+      border-bottom: 1px solid rgba(196,163,90,0.2);
+    }
+    .mobile-bar button {
+      border: 0;
+      background: rgba(196,163,90,0.15);
+      color: #f3f7f2;
+      border-radius: 8px;
+      padding: 0.4rem 0.7rem;
+      font-family: inherit;
+      font-weight: 600;
+    }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    @media (max-width: 920px) {
+      .shell { grid-template-columns: 1fr; }
+      .sidebar {
+        position: fixed;
+        inset: 0 auto 0 0;
+        width: min(88vw, 320px);
+        transform: translateX(-105%);
+        transition: transform 0.28s ease;
+        z-index: 30;
+      }
+      .sidebar.open { transform: translateX(0); }
+      .mobile-bar { display: flex; align-items: center; justify-content: space-between; }
+      .backdrop {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.45);
+        z-index: 25;
+      }
+      .backdrop.show { display: block; }
+    }
+  </style>
+</head>
+<body>
+  <div class="progress" id="progress"></div>
+  <div class="mobile-bar">
+    <strong>Сира ан-Набий ﷺ</strong>
+    <button type="button" id="tocToggle">Оглавление</button>
+  </div>
+  <div class="backdrop" id="backdrop"></div>
+
+  <div class="shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="arabic">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>
+        <h1>Сира ан-Набий ﷺ</h1>
+        <p>Историко-исследовательское изложение. 17 глав.</p>
+      </div>
+      <nav id="toc"></nav>
+    </aside>
+
+    <main class="main">
+      <section class="hero" id="hero">
+        <div class="arabic">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>
+        <h2>Сира ан-Набий ﷺ</h2>
+        <p class="lead">
+          Жизнь Пророка Мухаммада ﷺ как цельная история: хронология, канон исламской традиции
+          и научная оговорка о достоверности преданий. Синтез по Хайламазу, Гюлену и классической сире.
+        </p>
+        <div class="hero-actions">
+          <button class="btn btn-primary" type="button" id="startBtn">Начать чтение</button>
+          <button class="btn btn-ghost" type="button" id="portraitBtn">К нравственному портрету</button>
+        </div>
+      </section>
+
+      <article class="reader hidden" id="reader">
+        <div class="chapter-meta" id="chapterMeta"></div>
+        <div class="content" id="content"></div>
+        <div class="nav-row">
+          <button class="btn btn-ghost" type="button" id="prevBtn">← Назад</button>
+          <button class="btn btn-primary" type="button" id="nextBtn">Далее →</button>
+        </div>
+      </article>
+    </main>
+  </div>
+
+  <script src="./book-data.js"></script>
+  <script>
+    const book = window.SEERAH_BOOK;
+    let index = 0;
+
+    const toc = document.getElementById('toc');
+    const hero = document.getElementById('hero');
+    const reader = document.getElementById('reader');
+    const content = document.getElementById('content');
+    const chapterMeta = document.getElementById('chapterMeta');
+    const progress = document.getElementById('progress');
+    const sidebar = document.getElementById('sidebar');
+    const backdrop = document.getElementById('backdrop');
+
+    function buildToc() {
+      let lastPart = null;
+      const ul = document.createElement('ul');
+      ul.className = 'toc-list';
+      book.chapters.forEach((ch, i) => {
+        if (ch.partTitle !== lastPart) {
+          if (ul.children.length) toc.appendChild(ul.cloneNode(true));
+          const label = document.createElement('div');
+          label.className = 'toc-part';
+          label.textContent = ch.partTitle;
+          toc.appendChild(label);
+          ul.innerHTML = '';
+          lastPart = ch.partTitle;
+        }
+        const li = document.createElement('li');
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = ch.shortTitle;
+        btn.dataset.index = String(i);
+        btn.addEventListener('click', () => openChapter(i));
+        li.appendChild(btn);
+        ul.appendChild(li);
+      });
+      toc.appendChild(ul);
+    }
+
+    function openChapter(i) {
+      index = i;
+      const ch = book.chapters[i];
+      hero.classList.add('hidden');
+      reader.classList.remove('hidden');
+      chapterMeta.textContent = `${ch.partTitle} · глава ${i + 1} из ${book.chapters.length}`;
+      content.innerHTML = ch.html;
+      reader.style.animation = 'none';
+      void reader.offsetWidth;
+      reader.style.animation = '';
+      document.querySelectorAll('.toc-list button').forEach((b) => {
+        b.classList.toggle('active', Number(b.dataset.index) === i);
+      });
+      document.getElementById('prevBtn').disabled = i === 0;
+      document.getElementById('nextBtn').textContent =
+        i === book.chapters.length - 1 ? 'К началу' : 'Далее →';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      closeMobile();
+      localStorage.setItem('seerah-chapter', String(i));
+    }
+
+    function showHero() {
+      hero.classList.remove('hidden');
+      reader.classList.add('hidden');
+      document.querySelectorAll('.toc-list button').forEach((b) => b.classList.remove('active'));
+    }
+
+    function closeMobile() {
+      sidebar.classList.remove('open');
+      backdrop.classList.remove('show');
+    }
+
+    document.getElementById('startBtn').addEventListener('click', () => openChapter(0));
+    document.getElementById('portraitBtn').addEventListener('click', () => {
+      const i = book.chapters.findIndex((c) => c.id.includes('nravstvennyy'));
+      openChapter(i >= 0 ? i : 0);
+    });
+    document.getElementById('prevBtn').addEventListener('click', () => {
+      if (index > 0) openChapter(index - 1);
+    });
+    document.getElementById('nextBtn').addEventListener('click', () => {
+      if (index < book.chapters.length - 1) openChapter(index + 1);
+      else showHero();
+    });
+    document.getElementById('tocToggle').addEventListener('click', () => {
+      sidebar.classList.toggle('open');
+      backdrop.classList.toggle('show');
+    });
+    backdrop.addEventListener('click', closeMobile);
+
+    window.addEventListener('scroll', () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      progress.style.width = max > 0 ? `${(window.scrollY / max) * 100}%` : '0%';
+    });
+
+    buildToc();
+    const saved = Number(localStorage.getItem('seerah-chapter'));
+    if (!Number.isNaN(saved) && saved >= 0 && saved < book.chapters.length) {
+      // stay on hero first visit feel; optional resume hint via toc active only
+      document.querySelectorAll('.toc-list button').forEach((b) => {
+        b.classList.toggle('active', Number(b.dataset.index) === saved);
+      });
+    }
+  </script>
+</body>
+</html>
