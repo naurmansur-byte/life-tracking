@@ -1,0 +1,96 @@
+{
+  "books": [
+    {
+      "id": "BK-HAY-1",
+      "title_kk": "Жүрек төрінен орын алған теңдессіз тұлға Мұхаммед (с.а.с.) — 1",
+      "title_tr_original": "Gönül Tahtımızın Eşsiz Sultanı Efendimiz",
+      "author": "Reşit Haylamaz / Решит Хайламаз",
+      "translator": "Ғалымбек Тобашев",
+      "language": "kk",
+      "year": 2012,
+      "publisher": "Көкжиек-Б, Алматы",
+      "isbn": "978-601-7271-54-1",
+      "pages_in_pdf": 172,
+      "pages_stated": 416,
+      "completeness": "incomplete_pdf",
+      "role": "chronological_seerah_vol1",
+      "covers": [
+        "pre-prophethood",
+        "early_makkah"
+      ]
+    },
+    {
+      "id": "BK-HAY-2",
+      "title_kk": "Жүрек төрінен орын алған теңдессіз тұлға Мұхаммед (с.а.с.) — 2",
+      "author": "Reşit Haylamaz",
+      "translator": "Ғалымбек Тобашев",
+      "language": "kk",
+      "year": 2012,
+      "publisher": "Көкжиек-Б, Алматы",
+      "isbn": "978-601-7271-61-9",
+      "pages_in_pdf": 420,
+      "completeness": "ok",
+      "role": "chronological_seerah_vol2",
+      "covers": [
+        "taif",
+        "isra_miraj",
+        "aqaba",
+        "hijra",
+        "medina_foundation",
+        "badr",
+        "uhud",
+        "towards_khandaq"
+      ]
+    },
+    {
+      "id": "BK-HAY-3",
+      "title_kk": "Жүрек төрінен орын алған теңдессіз тұлға Мұхаммед (с.а.с.) — 3",
+      "author": "Reşit Haylamaz",
+      "translator": "Ғалымбек Тобашев",
+      "language": "kk",
+      "year": 2014,
+      "publisher": "Көкжиек, Алматы",
+      "isbn": "978-601-7495-10-7",
+      "pages_in_pdf": 456,
+      "completeness": "ok",
+      "role": "chronological_seerah_vol3",
+      "covers": [
+        "khandaq",
+        "banu_qurayza",
+        "hudaybiyya",
+        "letters_to_rulers",
+        "khaybar",
+        "fath_makkah",
+        "hunayn",
+        "tabuk"
+      ]
+    },
+    {
+      "id": "BK-GUL-1",
+      "title_ru": "Пророк Мухаммад: венец рода человеческого",
+      "title_tr_original": "Sonsuz Nur",
+      "author": "Fethullah Gülen / Фетхуллах Гюлен",
+      "language": "ru",
+      "year": 2015,
+      "publisher": "Көкжиек, Алматы",
+      "isbn": "978-601-7495-41-1",
+      "pages_in_pdf": 632,
+      "completeness": "ok",
+      "role": "thematic_character_study",
+      "covers": [
+        "sidq",
+        "amana",
+        "tabligh",
+        "fatana",
+        "mercy",
+        "family",
+        "leadership",
+        "isma",
+        "zuhd",
+        "ibada",
+        "dua"
+      ]
+    }
+  ],
+  "note": "PDF файлы не хранятся в git"
+}
