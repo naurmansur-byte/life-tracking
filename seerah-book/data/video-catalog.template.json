@@ -1,0 +1,35 @@
+{
+  "$schema_comment": "Каталог вторичных видеоисточников. Заполните своими ссылками.",
+  "playlist_or_channel": "",
+  "language": "ru",
+  "videos": [
+    {
+      "id": "YT-001",
+      "title": "",
+      "url": "",
+      "speaker": "",
+      "duration_min": 0,
+      "topics": ["мекканский период"],
+      "maps_to_chapters": ["04-mekka-dawa"],
+      "key_claims": [
+        {
+          "claim": "",
+          "timestamp": "00:00",
+          "verification": "needs-check",
+          "primary_sources": [],
+          "notes": ""
+        }
+      ]
+    }
+  ],
+  "books_secondary": [
+    {
+      "id": "BK-001",
+      "title": "",
+      "author": "",
+      "year": null,
+      "role": "secondary",
+      "notes": "Укажите две книги, которые вы хотите включить в синтез"
+    }
+  ]
+}
