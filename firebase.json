@@ -5,7 +5,14 @@
       "firebase.json",
       "**/.*",
       "**/node_modules/**",
-      ".github/**"
+      ".github/**",
+      "seerah-book/sources/**"
+    ],
+    "rewrites": [
+      {
+        "source": "/seerah",
+        "destination": "/seerah/index.html"
+      }
     ]
   }
 }
