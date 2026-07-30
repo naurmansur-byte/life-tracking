@@ -136,6 +136,13 @@
       color: #fff;
       box-shadow: inset 3px 0 0 var(--gold);
     }
+    .toc-num {
+      display: inline-block;
+      min-width: 1.4rem;
+      color: var(--gold-soft);
+      font-size: 0.75rem;
+      margin-right: 0.35rem;
+    }
 
     .main {
       padding: 1.5rem clamp(1rem, 3vw, 2.5rem) 3rem;
@@ -196,9 +203,13 @@
       font-weight: 600;
       font-size: 0.92rem;
       cursor: pointer;
-      transition: transform 0.2s, box-shadow 0.2s, background 0.2s;
+      transition: transform 0.2s, box-shadow 0.2s, background 0.2s, opacity 0.2s;
     }
-    .btn:hover { transform: translateY(-1px); }
+    .btn:hover:not(:disabled) { transform: translateY(-1px); }
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
     .btn-primary {
       background: linear-gradient(135deg, var(--forest), #2f6a50);
       color: #f7faf5;
@@ -223,14 +234,59 @@
     .reader.hidden { display: none; }
     .hero.hidden { display: none; }
 
+    .chapter-toolbar {
+      display: grid;
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--line);
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: linear-gradient(180deg, var(--panel) 70%, rgba(247,250,245,0.92));
+      padding-top: 0.25rem;
+    }
     .chapter-meta {
       font-family: Manrope, sans-serif;
       font-size: 0.78rem;
       letter-spacing: 0.06em;
       text-transform: uppercase;
       color: var(--moss);
-      margin-bottom: 0.75rem;
     }
+    .chapter-switch {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 0.5rem;
+      align-items: center;
+    }
+    .chapter-switch .btn-icon {
+      width: 2.6rem;
+      height: 2.6rem;
+      border-radius: 12px;
+      padding: 0;
+      display: grid;
+      place-items: center;
+      font-size: 1.1rem;
+      line-height: 1;
+    }
+    .chapter-select {
+      width: 100%;
+      appearance: none;
+      border: 1px solid rgba(30, 77, 58, 0.22);
+      background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%231e4d3a' d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 0.9rem center;
+      border-radius: 12px;
+      padding: 0.7rem 2.2rem 0.7rem 0.9rem;
+      font-family: Manrope, sans-serif;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .chapter-select:focus {
+      outline: 2px solid rgba(176, 138, 60, 0.45);
+      outline-offset: 1px;
+    }
+
     .content h1 {
       font-family: Manrope, sans-serif;
       font-size: clamp(1.45rem, 2.6vw, 1.9rem);
@@ -265,7 +321,6 @@
     .content blockquote {
       margin: 1.2rem 0;
       padding: 0.9rem 1.1rem;
-      border-right: none;
       border-left: 3px solid var(--gold);
       background: var(--paper);
       border-radius: 0 12px 12px 0;
@@ -298,14 +353,36 @@
     .content a { color: var(--forest); }
 
     .nav-row {
-      display: flex;
-      justify-content: space-between;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
       gap: 0.75rem;
       margin-top: 2rem;
       padding-top: 1.2rem;
       border-top: 1px solid var(--line);
     }
-    .nav-row .btn { flex: 1; max-width: 48%; }
+    .nav-row .btn {
+      text-align: left;
+      border-radius: 14px;
+      min-height: 4.2rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 0.2rem;
+      padding: 0.85rem 1rem;
+    }
+    .nav-row .btn.next { text-align: right; align-items: flex-end; }
+    .nav-row .btn .nav-label {
+      font-size: 0.72rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      opacity: 0.75;
+      font-weight: 600;
+    }
+    .nav-row .btn .nav-title {
+      font-size: 0.92rem;
+      line-height: 1.3;
+      font-weight: 700;
+    }
 
     .progress {
       position: fixed;
@@ -338,6 +415,13 @@
       font-weight: 600;
     }
 
+    .hint {
+      margin-top: 0.85rem;
+      font-family: Manrope, sans-serif;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
     @keyframes rise {
       from { opacity: 0; transform: translateY(14px); }
       to { opacity: 1; transform: translateY(0); }
@@ -359,6 +443,7 @@
       }
       .sidebar.open { transform: translateX(0); }
       .mobile-bar { display: flex; align-items: center; justify-content: space-between; }
+      .chapter-toolbar { top: 3rem; }
       .backdrop {
         display: none;
         position: fixed;
@@ -367,6 +452,7 @@
         z-index: 25;
       }
       .backdrop.show { display: block; }
+      .hint { display: none; }
     }
   </style>
 </head>
@@ -383,9 +469,9 @@
       <div class="brand">
         <div class="arabic">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>
         <h1>Сира ан-Набий ﷺ</h1>
-        <p>Историко-исследовательское изложение. 17 глав.</p>
+        <p>Историко-исследовательское изложение. 17 глав. Выберите главу слева или в списке сверху.</p>
       </div>
-      <nav id="toc"></nav>
+      <nav id="toc" aria-label="Оглавление"></nav>
     </aside>
 
     <main class="main">
@@ -403,12 +489,27 @@
       </section>
 
       <article class="reader hidden" id="reader">
-        <div class="chapter-meta" id="chapterMeta"></div>
+        <div class="chapter-toolbar">
+          <div class="chapter-meta" id="chapterMeta"></div>
+          <div class="chapter-switch">
+            <button class="btn btn-ghost btn-icon" type="button" id="prevTopBtn" aria-label="Предыдущая глава">←</button>
+            <label class="sr-only" for="chapterSelect" style="position:absolute;left:-9999px">Выбор главы</label>
+            <select id="chapterSelect" class="chapter-select" aria-label="Перейти к главе"></select>
+            <button class="btn btn-ghost btn-icon" type="button" id="nextTopBtn" aria-label="Следующая глава">→</button>
+          </div>
+        </div>
         <div class="content" id="content"></div>
         <div class="nav-row">
-          <button class="btn btn-ghost" type="button" id="prevBtn">← Назад</button>
-          <button class="btn btn-primary" type="button" id="nextBtn">Далее →</button>
+          <button class="btn btn-ghost" type="button" id="prevBtn">
+            <span class="nav-label">← Предыдущая</span>
+            <span class="nav-title" id="prevTitle">—</span>
+          </button>
+          <button class="btn btn-primary next" type="button" id="nextBtn">
+            <span class="nav-label">Следующая →</span>
+            <span class="nav-title" id="nextTitle">—</span>
+          </button>
         </div>
+        <p class="hint">Подсказка: клавиши ← → переключают главы. На телефоне откройте «Оглавление» или список сверху.</p>
       </article>
     </main>
   </div>
@@ -423,37 +524,80 @@
     const reader = document.getElementById('reader');
     const content = document.getElementById('content');
     const chapterMeta = document.getElementById('chapterMeta');
+    const chapterSelect = document.getElementById('chapterSelect');
     const progress = document.getElementById('progress');
     const sidebar = document.getElementById('sidebar');
     const backdrop = document.getElementById('backdrop');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const prevTopBtn = document.getElementById('prevTopBtn');
+    const nextTopBtn = document.getElementById('nextTopBtn');
+    const prevTitle = document.getElementById('prevTitle');
+    const nextTitle = document.getElementById('nextTitle');
 
     function buildToc() {
+      toc.innerHTML = '';
+      let currentList = null;
       let lastPart = null;
-      const ul = document.createElement('ul');
-      ul.className = 'toc-list';
+
       book.chapters.forEach((ch, i) => {
         if (ch.partTitle !== lastPart) {
-          if (ul.children.length) toc.appendChild(ul.cloneNode(true));
           const label = document.createElement('div');
           label.className = 'toc-part';
           label.textContent = ch.partTitle;
           toc.appendChild(label);
-          ul.innerHTML = '';
+          currentList = document.createElement('ul');
+          currentList.className = 'toc-list';
+          toc.appendChild(currentList);
           lastPart = ch.partTitle;
         }
         const li = document.createElement('li');
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.textContent = ch.shortTitle;
         btn.dataset.index = String(i);
+        btn.innerHTML = `<span class="toc-num">${i + 1}.</span>${ch.shortTitle}`;
         btn.addEventListener('click', () => openChapter(i));
         li.appendChild(btn);
-        ul.appendChild(li);
+        currentList.appendChild(li);
       });
-      toc.appendChild(ul);
+    }
+
+    function buildSelect() {
+      chapterSelect.innerHTML = '';
+      let lastPart = null;
+      book.chapters.forEach((ch, i) => {
+        if (ch.partTitle !== lastPart) {
+          const og = document.createElement('optgroup');
+          og.label = ch.partTitle;
+          chapterSelect.appendChild(og);
+          lastPart = ch.partTitle;
+        }
+        const opt = document.createElement('option');
+        opt.value = String(i);
+        opt.textContent = `${i + 1}. ${ch.shortTitle}`;
+        chapterSelect.lastElementChild.appendChild(opt);
+      });
+    }
+
+    function updateNavLabels(i) {
+      const prev = book.chapters[i - 1];
+      const next = book.chapters[i + 1];
+      prevBtn.disabled = !prev;
+      prevTopBtn.disabled = !prev;
+      nextTopBtn.disabled = false;
+      prevTitle.textContent = prev ? prev.shortTitle : 'Начало книги';
+      if (next) {
+        nextBtn.querySelector('.nav-label').textContent = 'Следующая →';
+        nextTitle.textContent = next.shortTitle;
+      } else {
+        nextBtn.querySelector('.nav-label').textContent = 'Готово';
+        nextTitle.textContent = 'К обложке';
+      }
+      chapterSelect.value = String(i);
     }
 
     function openChapter(i) {
+      if (i < 0 || i >= book.chapters.length) return;
       index = i;
       const ch = book.chapters[i];
       hero.classList.add('hidden');
@@ -466,18 +610,28 @@
       document.querySelectorAll('.toc-list button').forEach((b) => {
         b.classList.toggle('active', Number(b.dataset.index) === i);
       });
-      document.getElementById('prevBtn').disabled = i === 0;
-      document.getElementById('nextBtn').textContent =
-        i === book.chapters.length - 1 ? 'К началу' : 'Далее →';
+      const activeBtn = document.querySelector(`.toc-list button[data-index="${i}"]`);
+      if (activeBtn) activeBtn.scrollIntoView({ block: 'nearest' });
+      updateNavLabels(i);
       window.scrollTo({ top: 0, behavior: 'smooth' });
       closeMobile();
       localStorage.setItem('seerah-chapter', String(i));
+      history.replaceState(null, '', `#chapter-${i + 1}`);
     }
 
     function showHero() {
       hero.classList.remove('hidden');
       reader.classList.add('hidden');
       document.querySelectorAll('.toc-list button').forEach((b) => b.classList.remove('active'));
+      history.replaceState(null, '', location.pathname);
+    }
+
+    function goPrev() {
+      if (index > 0) openChapter(index - 1);
+    }
+    function goNext() {
+      if (index < book.chapters.length - 1) openChapter(index + 1);
+      else showHero();
     }
 
     function closeMobile() {
@@ -490,18 +644,25 @@
       const i = book.chapters.findIndex((c) => c.id.includes('nravstvennyy'));
       openChapter(i >= 0 ? i : 0);
     });
-    document.getElementById('prevBtn').addEventListener('click', () => {
-      if (index > 0) openChapter(index - 1);
-    });
-    document.getElementById('nextBtn').addEventListener('click', () => {
-      if (index < book.chapters.length - 1) openChapter(index + 1);
-      else showHero();
-    });
+    prevBtn.addEventListener('click', goPrev);
+    nextBtn.addEventListener('click', goNext);
+    prevTopBtn.addEventListener('click', goPrev);
+    nextTopBtn.addEventListener('click', goNext);
+    chapterSelect.addEventListener('change', () => openChapter(Number(chapterSelect.value)));
+
     document.getElementById('tocToggle').addEventListener('click', () => {
       sidebar.classList.toggle('open');
       backdrop.classList.toggle('show');
     });
     backdrop.addEventListener('click', closeMobile);
+
+    document.addEventListener('keydown', (e) => {
+      if (reader.classList.contains('hidden')) return;
+      const tag = (e.target && e.target.tagName) || '';
+      if (tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (e.key === 'ArrowLeft') { e.preventDefault(); goPrev(); }
+      if (e.key === 'ArrowRight') { e.preventDefault(); goNext(); }
+    });
 
     window.addEventListener('scroll', () => {
       const max = document.documentElement.scrollHeight - window.innerHeight;
@@ -509,9 +670,14 @@
     });
 
     buildToc();
+    buildSelect();
+
+    const hashMatch = location.hash.match(/chapter-(\d+)/);
+    const fromHash = hashMatch ? Number(hashMatch[1]) - 1 : NaN;
     const saved = Number(localStorage.getItem('seerah-chapter'));
-    if (!Number.isNaN(saved) && saved >= 0 && saved < book.chapters.length) {
-      // stay on hero first visit feel; optional resume hint via toc active only
+    if (!Number.isNaN(fromHash) && fromHash >= 0 && fromHash < book.chapters.length) {
+      openChapter(fromHash);
+    } else if (!Number.isNaN(saved) && saved >= 0 && saved < book.chapters.length) {
       document.querySelectorAll('.toc-list button').forEach((b) => {
         b.classList.toggle('active', Number(b.dataset.index) === saved);
       });
