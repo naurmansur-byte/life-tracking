@@ -1,1376 +1,1503 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Life Tracker</title>
-    
-    <!-- Firebase SDKs -->
-    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
-    
-    <link rel="manifest" href="manifest.json">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="Life Tracker">
-    <link rel="apple-touch-icon" href="icon-192.png">
-    
-    <style>
-        :root {
-            --iman: #7c3aed;
-            --iman-light: #ede9fe;
-            --studying: #059669;
-            --studying-light: #d1fae5;
-            --sport: #dc2626;
-            --sport-light: #fee2e2;
-            --community: #f59e0b;
-            --community-light: #fef3c7;
-            --bg: #f8f9fc;
-            --card: #ffffff;
-            --text: #1e293b;
-            --text-secondary: #94a3b8;
-            --border: #e8ecf1;
-            --shadow: 0 2px 12px rgba(0,0,0,0.04);
-        }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Life Track</title>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0f766e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Life Track">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg0: #e8eef4;
+      --bg1: #f4f7fa;
+      --surface: rgba(255,255,255,0.82);
+      --surface-solid: #ffffff;
+      --ink: #14212b;
+      --muted: #6b7c8a;
+      --line: rgba(20,33,43,0.08);
+      --accent: #0f766e;
+      --accent-soft: #ccfbf1;
+      --danger: #dc2626;
+      --r1: #e11d48;
+      --r2: #0d9488;
+      --r3: #d97706;
+      --shadow: 0 10px 40px rgba(20,33,43,0.06);
+      --radius: 18px;
+      --safe-b: env(safe-area-inset-bottom, 0px);
+      --nav-h: 72px;
+    }
 
-        * { margin: 0; padding: 0; box-sizing: border-box; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
 
-        body {
-            font-family: -apple-system, 'SF Pro Display', 'Segoe UI', system-ui, sans-serif;
-            background: #e8ecf1;
-            height: 100vh;
-            height: 100dvh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            overflow: hidden;
-            -webkit-tap-highlight-color: transparent;
-            user-select: none;
-            -webkit-user-select: none;
-        }
+    html, body {
+      height: 100%;
+      background:
+        radial-gradient(1200px 600px at 10% -10%, rgba(13,148,136,0.14), transparent 55%),
+        radial-gradient(900px 500px at 100% 0%, rgba(225,29,72,0.08), transparent 50%),
+        linear-gradient(180deg, var(--bg0), var(--bg1));
+      color: var(--ink);
+      font-family: 'Sora', system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+    }
 
-        .app {
-            width: 100%;
-            max-width: 430px;
-            height: 100vh;
-            height: 100dvh;
-            background: var(--bg);
-            display: flex;
-            flex-direction: column;
-            position: relative;
-            overflow: hidden;
-            box-shadow: 0 0 40px rgba(0,0,0,0.1);
-        }
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+      min-height: 100dvh;
+      overflow: hidden;
+    }
 
-        /* АВТОРИЗАЦИЯ */
-        .auth-screen {
-            position: absolute;
-            inset: 0;
-            background: var(--bg);
-            z-index: 100;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            padding: 24px;
-            transition: opacity 0.3s, visibility 0.3s;
-        }
-        .auth-screen.hidden {
-            opacity: 0;
-            visibility: hidden;
-            pointer-events: none;
-        }
-        .auth-logo {
-            font-size: 2.5rem;
-            margin-bottom: 8px;
-        }
-        .auth-title {
-            font-size: 1.4rem;
-            font-weight: 700;
-            color: var(--text);
-            margin-bottom: 4px;
-        }
-        .auth-subtitle {
-            font-size: 0.8rem;
-            color: var(--text-secondary);
-            margin-bottom: 32px;
-            text-align: center;
-        }
-        .auth-input {
-            width: 100%;
-            padding: 14px 16px;
-            border: 2px solid #e8ecf1;
-            border-radius: 12px;
-            font-size: 0.9rem;
-            margin-bottom: 10px;
-            outline: none;
-            background: var(--card);
-            color: var(--text);
-            transition: border-color 0.2s;
-        }
-        .auth-input:focus { border-color: #6366f1; }
-        .auth-btn {
-            width: 100%;
-            padding: 14px;
-            border: none;
-            border-radius: 12px;
-            font-weight: 600;
-            font-size: 0.9rem;
-            cursor: pointer;
-            margin-bottom: 8px;
-            transition: all 0.15s;
-            color: white;
-            background: #6366f1;
-        }
-        .auth-btn:active { transform: scale(0.97); }
-        .auth-btn.secondary {
-            background: transparent;
-            color: #6366f1;
-            border: 2px solid #6366f1;
-        }
-        .auth-error {
-            color: #ef4444;
-            font-size: 0.75rem;
-            margin-bottom: 8px;
-            text-align: center;
-            min-height: 20px;
-        }
-        .auth-tabs {
-            display: flex;
-            gap: 12px;
-            margin-bottom: 20px;
-        }
-        .auth-tab {
-            font-size: 0.9rem;
-            font-weight: 500;
-            color: var(--text-secondary);
-            cursor: pointer;
-            padding: 8px 16px;
-            border-radius: 8px;
-            transition: all 0.2s;
-        }
-        .auth-tab.active {
-            background: #e8ecf1;
-            color: var(--text);
-            font-weight: 600;
-        }
+    .app {
+      width: min(100%, 480px);
+      height: 100dvh;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      background: transparent;
+      overflow: hidden;
+    }
 
-        /* HEADER */
-        .header {
-            padding: 24px 20px 8px;
-            text-align: center;
-            flex-shrink: 0;
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-        }
-        .header-left { text-align: left; }
-        .header h1 {
-            font-size: 1.4rem;
-            font-weight: 600;
-            color: var(--text);
-            letter-spacing: -0.3px;
-        }
-        .header .date {
-            font-size: 0.75rem;
-            color: var(--text-secondary);
-            font-weight: 400;
-        }
-        .logout-btn {
-            background: none;
-            border: 1px solid #e8ecf1;
-            padding: 8px 14px;
-            border-radius: 8px;
-            font-size: 0.7rem;
-            color: var(--text-secondary);
-            cursor: pointer;
-            transition: all 0.15s;
-        }
-        .logout-btn:active { background: #fee2e2; border-color: #fca5a5; color: #dc2626; }
+    @media (min-width: 768px) {
+      body { align-items: center; padding: 24px; }
+      .app {
+        width: min(920px, 100%);
+        height: min(900px, calc(100dvh - 48px));
+        border-radius: 28px;
+        background: rgba(255,255,255,0.55);
+        backdrop-filter: blur(20px);
+        box-shadow: var(--shadow);
+        border: 1px solid rgba(255,255,255,0.7);
+      }
+    }
 
-        /* RINGS */
-        .rings-container {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            gap: 18px;
-            padding: 10px 20px 16px;
-            flex-shrink: 0;
-        }
-        .ring-group {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 6px;
-            cursor: pointer;
-            transition: transform 0.15s ease;
-            position: relative;
-        }
-        .ring-group:active { transform: scale(0.96); }
-        .ring-wrapper {
-            position: relative;
-            width: 52px;
-            height: 52px;
-            border-radius: 50%;
-            transition: box-shadow 0.3s ease;
-        }
-        .ring-group.active .ring-wrapper {
-            box-shadow: 0 0 0 3px var(--ring-glow, transparent);
-        }
-        .ring-group.iman { --ring-color: var(--iman); --ring-glow: rgba(124, 58, 237, 0.25); }
-        .ring-group.studying { --ring-color: var(--studying); --ring-glow: rgba(5, 150, 105, 0.25); }
-        .ring-group.sport { --ring-color: var(--sport); --ring-glow: rgba(220, 38, 38, 0.25); }
-        .ring-group.all { --ring-color: #6366f1; --ring-glow: rgba(99, 102, 241, 0.25); }
-        .ring-wrapper svg { transform: rotate(-90deg); width: 52px; height: 52px; }
-        .ring-bg { fill: none; stroke: #e8ecf1; stroke-width: 4.5; }
-        .ring-fill {
-            fill: none;
-            stroke-width: 4.5;
-            stroke-linecap: round;
-            transition: stroke-dashoffset 0.5s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-        .ring-group.iman .ring-fill { stroke: var(--iman); }
-        .ring-group.studying .ring-fill { stroke: var(--studying); }
-        .ring-group.sport .ring-fill { stroke: var(--sport); }
-        .ring-group.all .ring-fill { stroke: #6366f1; }
-        .ring-label {
-            position: absolute;
-            inset: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 0.7rem;
-            font-weight: 600;
-        }
-        .ring-group.iman .ring-label { color: var(--iman); }
-        .ring-group.studying .ring-label { color: var(--studying); }
-        .ring-group.sport .ring-label { color: var(--sport); }
-        .ring-group.all .ring-label { color: #6366f1; }
-        .ring-group-title {
-            font-size: 0.6rem;
-            font-weight: 500;
-            text-transform: uppercase;
-            letter-spacing: 0.8px;
-            color: var(--text-secondary);
-            transition: color 0.2s, font-weight 0.2s;
-        }
-        .ring-group.active .ring-group-title { color: var(--text); font-weight: 600; }
+    @media (min-width: 1100px) {
+      .app { width: min(1080px, 100%); }
+    }
 
-        /* TAB CONTENT */
-        .tab-content {
-            flex: 1;
-            overflow-y: auto;
-            padding: 0 16px 90px;
-            -webkit-overflow-scrolling: touch;
-        }
-        .tab-content::-webkit-scrollbar { display: none; }
+    /* AUTH */
+    .auth-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 28px 24px;
+      background:
+        radial-gradient(800px 400px at 20% 0%, rgba(13,148,136,0.18), transparent 60%),
+        var(--bg1);
+      transition: opacity .35s ease, visibility .35s;
+    }
+    .auth-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .brand-mark {
+      width: 56px; height: 56px; border-radius: 50%;
+      background: conic-gradient(from 210deg, var(--r1), var(--r2), var(--r3), var(--r1));
+      padding: 4px; margin-bottom: 18px;
+      animation: spinSlow 12s linear infinite;
+    }
+    .brand-mark span {
+      display: block; width: 100%; height: 100%; border-radius: 50%;
+      background: var(--bg1);
+    }
+    @keyframes spinSlow { to { transform: rotate(360deg); } }
+    .auth-title {
+      font-size: clamp(1.8rem, 5vw, 2.4rem);
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      margin-bottom: 6px;
+    }
+    .auth-sub {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-bottom: 28px;
+      max-width: 28ch;
+      line-height: 1.45;
+    }
+    .auth-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+    .auth-tab {
+      border: none; background: transparent; color: var(--muted);
+      font: inherit; font-weight: 500; padding: 8px 12px; border-radius: 999px; cursor: pointer;
+    }
+    .auth-tab.active { background: rgba(15,118,110,0.12); color: var(--accent); }
+    .field {
+      width: 100%; border: 1px solid var(--line); background: var(--surface-solid);
+      border-radius: 14px; padding: 14px 16px; font: inherit; font-size: 0.95rem;
+      margin-bottom: 10px; outline: none; color: var(--ink);
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .field:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(15,118,110,0.15); }
+    .btn {
+      border: none; border-radius: 14px; padding: 14px 16px; font: inherit; font-weight: 600;
+      cursor: pointer; transition: transform .15s, opacity .15s, background .2s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { width: 100%; background: var(--accent); color: white; margin-top: 4px; }
+    .btn-ghost {
+      width: 100%; background: transparent; color: var(--accent);
+      border: 1.5px solid rgba(15,118,110,0.35); margin-top: 8px;
+    }
+    .auth-error { min-height: 20px; color: var(--danger); font-size: 0.8rem; margin: 6px 0; }
 
-        /* TASKS */
-        .category-section { margin-bottom: 20px; }
-        .category-header {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            margin-bottom: 8px;
-            padding: 0 2px;
-        }
-        .category-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            flex-shrink: 0;
-        }
-        .category-dot.iman { background: var(--iman); }
-        .category-dot.studying { background: var(--studying); }
-        .category-dot.sport { background: var(--sport); }
-        .category-header h3 {
-            font-size: 0.8rem;
-            font-weight: 600;
-            color: var(--text);
-            text-transform: uppercase;
-            letter-spacing: 0.8px;
-        }
-        .category-header .progress-text {
-            margin-left: auto;
-            font-size: 0.68rem;
-            color: var(--text-secondary);
-            font-weight: 500;
-        }
-        .task-list { display: flex; flex-direction: column; gap: 4px; }
-        .task-item {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 12px 14px;
-            background: var(--card);
-            border-radius: 12px;
-            box-shadow: var(--shadow);
-            transition: all 0.15s;
-            cursor: pointer;
-            border: 1px solid transparent;
-            position: relative;
-            min-height: 48px;
-        }
-        .task-item:active { transform: scale(0.985); background: #fafafa; }
-        .task-item.completed { opacity: 0.55; }
-        .task-item.completed .task-text { text-decoration: line-through; color: #bbb; }
-        .task-check {
-            width: 24px;
-            height: 24px;
-            border-radius: 50%;
-            border: 2px solid #d1d5db;
-            flex-shrink: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: all 0.2s;
-            font-size: 0.7rem;
-            color: transparent;
-            z-index: 1;
-        }
-        .task-item.completed .task-check {
-            background: #10b981;
-            border-color: #10b981;
-            color: white;
-        }
-        .task-text {
-            flex: 1;
-            font-size: 0.85rem;
-            color: var(--text);
-            word-break: break-word;
-            line-height: 1.3;
-            z-index: 1;
-        }
-        .task-delete {
-            background: none;
-            border: none;
-            font-size: 1rem;
-            cursor: pointer;
-            color: #d1d5db;
-            padding: 8px 6px;
-            z-index: 2;
-        }
-        .task-delete:active { color: #ef4444; }
-        .add-task-row {
-            display: flex;
-            gap: 8px;
-            margin-top: 8px;
-        }
-        .add-task-row input {
-            flex: 1;
-            padding: 10px 14px;
-            border: 1.5px dashed #d1d5db;
-            border-radius: 10px;
-            font-size: 0.8rem;
-            background: transparent;
-            outline: none;
-            transition: border-color 0.2s;
-            color: var(--text);
-        }
-        .add-task-row input:focus { border-color: #6366f1; border-style: solid; }
-        .add-task-row input::placeholder { color: #cbd5e1; }
-        .add-task-row button {
-            padding: 10px 16px;
-            border: none;
-            border-radius: 10px;
-            font-weight: 600;
-            cursor: pointer;
-            font-size: 0.78rem;
-            transition: all 0.15s;
-            color: white;
-            letter-spacing: 0.3px;
-        }
-        .add-task-row button:active { transform: scale(0.95); }
+    /* MAIN */
+    #mainInterface {
+      display: none;
+      flex-direction: column;
+      height: 100%;
+      min-height: 0;
+    }
 
-        /* COMMUNITY TAB */
-        .friend-card {
-            background: var(--card);
-            border-radius: 12px;
-            padding: 14px;
-            margin-bottom: 8px;
-            box-shadow: var(--shadow);
-        }
-        .friend-header {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            margin-bottom: 8px;
-        }
-        .friend-avatar {
-            width: 36px;
-            height: 36px;
-            border-radius: 50%;
-            background: #e8ecf1;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 600;
-            font-size: 0.9rem;
-            color: var(--text);
-        }
-        .friend-info { flex: 1; }
-        .friend-name {
-            font-weight: 600;
-            font-size: 0.85rem;
-            color: var(--text);
-        }
-        .friend-status {
-            font-size: 0.7rem;
-            color: var(--text-secondary);
-        }
-        .friend-progress {
-            display: flex;
-            gap: 6px;
-            margin-top: 6px;
-        }
-        .friend-progress-item {
-            flex: 1;
-            text-align: center;
-            padding: 6px 4px;
-            background: #f8f9fc;
-            border-radius: 8px;
-            font-size: 0.65rem;
-        }
-        .friend-progress-value {
-            font-weight: 700;
-            font-size: 0.85rem;
-        }
-        .add-friend-row {
-            display: flex;
-            gap: 8px;
-            margin-bottom: 16px;
-        }
-        .add-friend-row input {
-            flex: 1;
-            padding: 12px 14px;
-            border: 2px solid #e8ecf1;
-            border-radius: 10px;
-            font-size: 0.8rem;
-            outline: none;
-            background: var(--card);
-        }
-        .add-friend-row input:focus { border-color: #6366f1; }
-        .add-friend-row button {
-            padding: 12px 16px;
-            background: #6366f1;
-            color: white;
-            border: none;
-            border-radius: 10px;
-            font-weight: 600;
-            font-size: 0.8rem;
-            cursor: pointer;
-        }
+    .topbar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      padding: 18px 20px 6px;
+      padding-top: max(18px, env(safe-area-inset-top));
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .topbar h1 {
+      font-size: 1.35rem;
+      letter-spacing: -0.03em;
+      font-weight: 700;
+    }
+    .topbar .date { color: var(--muted); font-size: 0.78rem; margin-top: 2px; }
+    .icon-btn {
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--muted);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font: inherit;
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
 
-        /* CALENDAR */
-        .calendar-grid {
-            display: grid;
-            grid-template-columns: repeat(7, 1fr);
-            gap: 4px;
-            text-align: center;
-        }
-        .calendar-day-name {
-            font-size: 0.6rem;
-            font-weight: 500;
-            color: var(--text-secondary);
-            padding: 6px 0;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-        .calendar-day {
-            aspect-ratio: 1;
-            border-radius: 50%;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            font-size: 0.75rem;
-            font-weight: 500;
-            cursor: pointer;
-            transition: all 0.15s;
-            position: relative;
-            background: transparent;
-            color: var(--text);
-        }
-        .calendar-day:active { background: #f1f5f9; }
-        .calendar-day.today { background: #6366f1; color: white; font-weight: 600; }
-        .calendar-day.other-month { opacity: 0.25; }
-        .calendar-day .mini-dots { display: flex; gap: 2px; margin-top: 2px; }
-        .calendar-day .mini-dot { width: 3px; height: 3px; border-radius: 50%; }
-        .mini-dot.iman { background: var(--iman); }
-        .mini-dot.studying { background: var(--studying); }
-        .mini-dot.sport { background: var(--sport); }
-        .calendar-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 16px;
-        }
-        .calendar-header button {
-            background: none;
-            border: none;
-            font-size: 1.1rem;
-            cursor: pointer;
-            padding: 8px 12px;
-            color: var(--text-secondary);
-        }
-        .calendar-header button:active { color: var(--text); }
-        .calendar-header h3 { font-size: 0.9rem; font-weight: 600; color: var(--text); }
+    /* RINGS */
+    .rings {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      padding: 8px 16px 14px;
+      flex-shrink: 0;
+    }
+    .ring {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      font: inherit;
+      color: inherit;
+      padding: 6px 2px;
+      border-radius: 16px;
+      transition: opacity .35s ease, transform .2s ease, filter .35s ease;
+    }
+    .ring:active { transform: scale(0.96); }
+    .rings.is-focused .ring { opacity: 0.28; filter: grayscale(0.7); }
+    .rings.is-focused .ring.active {
+      opacity: 1;
+      filter: none;
+      transform: translateY(-2px);
+    }
+    .ring-svg-wrap {
+      position: relative;
+      width: 64px;
+      height: 64px;
+    }
+    @media (min-width: 768px) {
+      .ring-svg-wrap { width: 78px; height: 78px; }
+      .rings { gap: 16px; padding: 12px 28px 18px; }
+    }
+    .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+    .ring-track { fill: none; stroke: rgba(20,33,43,0.08); stroke-width: 5; }
+    .ring-progress {
+      fill: none; stroke-width: 5; stroke-linecap: round;
+      transition: stroke-dashoffset .55s cubic-bezier(.4,0,.2,1), stroke .3s;
+    }
+    .ring[data-slot="0"] .ring-progress { stroke: var(--r1); }
+    .ring[data-slot="1"] .ring-progress { stroke: var(--r2); }
+    .ring[data-slot="2"] .ring-progress { stroke: var(--r3); }
+    .ring[data-slot="all"] .ring-progress { stroke: var(--accent); }
+    .ring-pct {
+      position: absolute; inset: 0;
+      display: grid; place-items: center;
+      font-size: 0.72rem; font-weight: 700;
+      color: var(--ink);
+    }
+    .ring-name {
+      font-size: 0.68rem;
+      font-weight: 500;
+      color: var(--muted);
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      text-align: center;
+    }
+    .ring.active .ring-name { color: var(--ink); font-weight: 600; }
 
-        /* PROFILE */
-        .profile-card {
-            background: var(--card);
-            border-radius: 16px;
-            padding: 24px 20px;
-            margin-bottom: 14px;
-            box-shadow: var(--shadow);
-            text-align: center;
-        }
-        .profile-avatar {
-            width: 60px;
-            height: 60px;
-            border-radius: 50%;
-            background: #e8ecf1;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.4rem;
-            color: #cbd5e1;
-            margin: 0 auto 10px;
-        }
-        .profile-name-input {
-            border: none;
-            background: transparent;
-            font-size: 1.05rem;
-            font-weight: 700;
-            color: var(--text);
-            text-align: center;
-            width: 100%;
-            outline: none;
-            padding: 4px 0;
-        }
-        .profile-name-input:focus { border-bottom: 2px solid #6366f1; }
-        .profile-name-input::placeholder { color: #d1d5db; font-weight: 400; }
-        .profile-stats {
-            display: flex;
-            justify-content: space-around;
-            margin-top: 14px;
-            gap: 6px;
-        }
-        .profile-stat { text-align: center; flex: 1; }
-        .profile-stat-value { font-size: 1.2rem; font-weight: 700; color: var(--text); }
-        .profile-stat-label {
-            font-size: 0.6rem;
-            color: var(--text-secondary);
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-        .section-title {
-            font-size: 0.65rem;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            color: var(--text-secondary);
-            margin: 14px 0 8px;
-            padding: 0 4px;
-        }
+    /* CONTENT */
+    .content {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 0 16px calc(var(--nav-h) + var(--safe-b) + 12px);
+      -webkit-overflow-scrolling: touch;
+    }
+    .content::-webkit-scrollbar { width: 0; }
+    @media (min-width: 768px) {
+      .content { padding-left: 28px; padding-right: 28px; }
+      .desktop-split {
+        display: grid;
+        grid-template-columns: 1.1fr 0.9fr;
+        gap: 20px;
+        align-items: start;
+      }
+    }
 
-        /* BOTTOM NAV */
-        .bottom-nav {
-            position: absolute;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            display: flex;
-            background: var(--card);
-            border-top: 1px solid var(--border);
-            padding: 6px 16px;
-            padding-bottom: max(6px, env(safe-area-inset-bottom));
-            gap: 4px;
-            justify-content: center;
-            z-index: 10;
-        }
-        .nav-btn {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 2px;
-            background: none;
-            border: none;
-            cursor: pointer;
-            font-size: 0.55rem;
-            font-weight: 500;
-            color: var(--text-secondary);
-            transition: all 0.2s;
-            padding: 6px 4px;
-            border-radius: 8px;
-            letter-spacing: 0.3px;
-            flex: 1;
-            min-width: 0;
-        }
-        .nav-btn.active { color: #6366f1; }
-        .nav-btn .nav-icon { font-size: 1rem; transition: transform 0.15s; }
-        .nav-btn.active .nav-icon { transform: translateY(-1px); }
-        .loading-spinner {
-            text-align: center;
-            padding: 20px;
-            color: var(--text-secondary);
-            font-size: 0.85rem;
-        }
-        .empty-hint {
-            text-align: center;
-            color: #d1d5db;
-            font-size: 0.8rem;
-            padding: 24px 0;
-            font-weight: 400;
-        }
+    .panel {
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.65);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 12px;
+      animation: rise .28s ease;
+    }
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .panel-head {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 12px;
+    }
+    .panel-dot {
+      width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+    }
+    .panel-head h2 {
+      font-size: 0.95rem; font-weight: 600; letter-spacing: -0.02em;
+    }
+    .panel-meta { margin-left: auto; color: var(--muted); font-size: 0.75rem; }
 
-        @keyframes fadeUp {
-            from { opacity: 0; transform: translateY(6px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        .task-item { animation: fadeUp 0.25s ease; }
+    .task {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 4px;
+      border-top: 1px solid var(--line);
+      cursor: pointer;
+      min-height: 48px;
+    }
+    .task:first-of-type { border-top: none; }
+    .task.done { opacity: 0.5; }
+    .task.done .task-text { text-decoration: line-through; color: var(--muted); }
+    .check {
+      width: 24px; height: 24px; border-radius: 50%;
+      border: 2px solid rgba(20,33,43,0.18);
+      display: grid; place-items: center;
+      flex-shrink: 0; color: transparent; font-size: 0.7rem;
+      transition: .2s;
+    }
+    .task.done .check {
+      background: var(--accent); border-color: var(--accent); color: white;
+    }
+    .task-text { flex: 1; font-size: 0.9rem; line-height: 1.35; word-break: break-word; }
+    .task-badge {
+      font-size: 0.62rem; font-weight: 600; color: var(--accent);
+      background: var(--accent-soft); padding: 3px 7px; border-radius: 999px;
+      text-transform: uppercase; letter-spacing: 0.04em;
+    }
+    .task-badge.private {
+      color: var(--muted);
+      background: rgba(20,33,43,0.06);
+    }
+    .share-btn {
+      border: none; background: rgba(20,33,43,0.04);
+      width: 32px; height: 32px; border-radius: 10px;
+      display: grid; place-items: center; cursor: pointer;
+      color: var(--muted); flex-shrink: 0; padding: 0;
+    }
+    .share-btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+    .share-btn.on {
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .task-del {
+      border: none; background: none; color: #c4cdd4;
+      font-size: 1.1rem; cursor: pointer; padding: 4px 6px;
+    }
+    .task-del:active { color: var(--danger); }
+    .shared-task-list { margin-top: 8px; padding-left: 46px; }
+    .shared-task-item {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 0.78rem; color: var(--muted); padding: 4px 0;
+    }
+    .shared-task-item.done { text-decoration: line-through; opacity: 0.65; }
+    .shared-dot {
+      width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0;
+    }
+    .member-row.expandable { cursor: pointer; }
+    .member-detail {
+      grid-column: 1 / -1;
+      padding: 0 0 8px 46px;
+    }
 
-        @media (max-width: 360px) {
-            .rings-container { gap: 12px; }
-            .ring-wrapper { width: 44px; height: 44px; }
-            .ring-wrapper svg { width: 44px; height: 44px; }
-            .bottom-nav { padding: 4px 8px; }
-            .nav-btn { font-size: 0.5rem; padding: 4px 2px; }
-            .nav-btn .nav-icon { font-size: 0.9rem; }
-        }
-    </style>
+    .composer {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .composer input {
+      border: 1.5px dashed rgba(20,33,43,0.18);
+      background: transparent;
+      border-radius: 12px;
+      padding: 11px 12px;
+      font: inherit;
+      font-size: 0.85rem;
+      outline: none;
+      width: 100%;
+    }
+    .composer input:focus { border-style: solid; border-color: var(--accent); }
+    .composer-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip {
+      border: 1px solid var(--line);
+      background: var(--surface-solid);
+      color: var(--muted);
+      border-radius: 12px;
+      padding: 10px 10px;
+      font: inherit;
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .chip.on { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+    .add-btn {
+      background: var(--ink); color: white; border: none; border-radius: 12px;
+      padding: 10px 14px; font: inherit; font-weight: 600; font-size: 0.8rem; cursor: pointer;
+      margin-left: auto;
+    }
+
+    .empty {
+      text-align: center; color: #a8b4be; font-size: 0.85rem; padding: 28px 8px;
+    }
+
+    /* CALENDAR */
+    .cal-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .cal-head h2 { font-size: 1rem; letter-spacing: -0.02em; }
+    .cal-nav {
+      border: none; background: rgba(20,33,43,0.05); width: 36px; height: 36px;
+      border-radius: 12px; cursor: pointer; font-size: 1rem; color: var(--ink);
+    }
+    .cal-grid {
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center;
+    }
+    .cal-dow {
+      font-size: 0.65rem; color: var(--muted); font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.04em; padding: 6px 0;
+    }
+    .cal-day {
+      aspect-ratio: 1; border-radius: 50%;
+      display: grid; place-items: center;
+      font-size: 0.78rem; font-weight: 600;
+      border: none; cursor: pointer; color: var(--ink);
+      position: relative; transition: transform .15s;
+    }
+    .cal-day:active { transform: scale(0.94); }
+    .cal-day.muted { opacity: 0.25; }
+    .cal-day.today-ring { box-shadow: inset 0 0 0 2px rgba(20,33,43,0.35); }
+    .cal-day .num { position: relative; z-index: 1; }
+    .cal-legend {
+      display: flex; align-items: center; gap: 10px; margin-top: 16px;
+      font-size: 0.72rem; color: var(--muted);
+    }
+    .legend-bar {
+      flex: 1; height: 8px; border-radius: 999px;
+      background: linear-gradient(90deg, hsl(0,78%,52%), hsl(30,85%,50%), hsl(55,80%,48%), hsl(90,65%,42%), hsl(142,70%,36%));
+    }
+    .day-detail { margin-top: 14px; }
+    .day-detail h3 { font-size: 0.9rem; margin-bottom: 8px; }
+    .bar-row { display: flex; align-items: center; gap: 10px; margin: 8px 0; font-size: 0.8rem; }
+    .bar-track { flex: 1; height: 8px; background: rgba(20,33,43,0.06); border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width .4s ease; }
+
+    /* GROUPS */
+    .group-card { cursor: pointer; transition: transform .15s; }
+    .group-card:active { transform: scale(0.99); }
+    .group-top { display: flex; align-items: center; gap: 12px; }
+    .group-avatar {
+      width: 42px; height: 42px; border-radius: 14px;
+      background: linear-gradient(135deg, var(--accent), #134e4a);
+      color: white; display: grid; place-items: center; font-weight: 700;
+    }
+    .group-name { font-weight: 600; font-size: 0.95rem; }
+    .group-meta { color: var(--muted); font-size: 0.75rem; margin-top: 2px; }
+    .member-row {
+      display: grid; grid-template-columns: 36px 1fr auto; gap: 10px;
+      align-items: center; padding: 10px 0; border-top: 1px solid var(--line);
+    }
+    .member-row:first-of-type { border-top: none; }
+    .ava {
+      width: 36px; height: 36px; border-radius: 50%;
+      background: #e8eef4; display: grid; place-items: center;
+      font-weight: 700; font-size: 0.85rem;
+    }
+    .mini-rings { display: flex; gap: 4px; }
+    .mini-ring {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: rgba(20,33,43,0.12);
+    }
+    .share-note {
+      font-size: 0.78rem; color: var(--muted); line-height: 1.45;
+      padding: 12px 14px; border-radius: 14px;
+      background: rgba(15,118,110,0.08); margin-bottom: 12px;
+    }
+    .row-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    .btn-sm {
+      border: 1px solid var(--line); background: var(--surface-solid);
+      border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 0.78rem;
+      font-weight: 600; cursor: pointer; color: var(--ink);
+    }
+    .btn-sm.accent { background: var(--accent); color: white; border-color: transparent; }
+    .btn-sm.danger { color: var(--danger); }
+
+    /* PROFILE */
+    .profile-hero { text-align: center; padding: 22px 16px; }
+    .profile-ava {
+      width: 72px; height: 72px; border-radius: 50%; margin: 0 auto 12px;
+      background: linear-gradient(145deg, #0f766e, #115e59);
+      color: white; display: grid; place-items: center; font-size: 1.6rem; font-weight: 700;
+    }
+    .id-box {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: rgba(20,33,43,0.04); border-radius: 14px; padding: 12px 14px; margin-top: 14px;
+    }
+    .id-box code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; letter-spacing: 0.08em; }
+    .stats {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px;
+    }
+    .stat {
+      background: rgba(20,33,43,0.03); border-radius: 14px; padding: 12px 8px; text-align: center;
+    }
+    .stat strong { display: block; font-size: 1.15rem; letter-spacing: -0.03em; }
+    .stat span { font-size: 0.65rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .ring-edit {
+      display: flex; gap: 8px; align-items: center; margin: 8px 0;
+    }
+    .ring-edit .swatch { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; }
+    .ring-edit input {
+      flex: 1; border: 1px solid var(--line); border-radius: 12px;
+      padding: 10px 12px; font: inherit; outline: none; background: white;
+    }
+
+    /* NAV */
+    .bottom-nav {
+      position: absolute; left: 0; right: 0; bottom: 0;
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      padding: 8px 12px calc(8px + var(--safe-b));
+      background: rgba(255,255,255,0.9);
+      backdrop-filter: blur(16px);
+      border-top: 1px solid var(--line);
+      z-index: 20;
+    }
+    .nav-btn {
+      border: none; background: transparent; color: var(--muted);
+      font: inherit; font-size: 0.65rem; font-weight: 500;
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      padding: 8px 4px; border-radius: 14px; cursor: pointer;
+      transition: color .2s, background .2s;
+    }
+    .nav-btn svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+    .nav-btn.active { color: var(--accent); background: rgba(15,118,110,0.08); }
+
+    .toast {
+      position: absolute; left: 50%; bottom: calc(var(--nav-h) + 16px);
+      transform: translateX(-50%) translateY(20px);
+      background: var(--ink); color: white; padding: 10px 16px; border-radius: 999px;
+      font-size: 0.8rem; opacity: 0; pointer-events: none; transition: .3s; z-index: 40;
+      white-space: nowrap; max-width: 90%; overflow: hidden; text-overflow: ellipsis;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .modal-backdrop {
+      position: absolute; inset: 0; background: rgba(20,33,43,0.35);
+      z-index: 60; display: none; align-items: flex-end; justify-content: center;
+      padding: 16px; backdrop-filter: blur(4px);
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: min(420px, 100%); background: white; border-radius: 22px;
+      padding: 20px; box-shadow: var(--shadow); animation: rise .25s ease;
+    }
+    .modal h3 { font-size: 1.05rem; margin-bottom: 6px; }
+    .modal p { color: var(--muted); font-size: 0.82rem; margin-bottom: 14px; line-height: 1.4; }
+
+    .back-link {
+      border: none; background: none; color: var(--accent); font: inherit;
+      font-weight: 600; font-size: 0.85rem; cursor: pointer; margin-bottom: 10px;
+    }
+  </style>
 </head>
 <body>
-    <div class="app" id="app">
-        <!-- ЭКРАН АВТОРИЗАЦИИ -->
-        <div class="auth-screen" id="authScreen">
-            <div class="auth-logo">🌈</div>
-            <div class="auth-title">Life Tracker</div>
-            <div class="auth-subtitle">Track habits together</div>
-            
-            <div class="auth-tabs">
-                <div class="auth-tab active" data-mode="login" onclick="switchAuthMode('login')">Sign In</div>
-                <div class="auth-tab" data-mode="register" onclick="switchAuthMode('register')">Sign Up</div>
-            </div>
-            
-            <input type="text" class="auth-input" id="authName" placeholder="Your name" style="display:none;">
-            <input type="email" class="auth-input" id="authEmail" placeholder="Email">
-            <input type="password" class="auth-input" id="authPassword" placeholder="Password">
-            <div class="auth-error" id="authError"></div>
-            
-            <button class="auth-btn" id="authSubmitBtn" onclick="handleAuth()">Sign In</button>
-            <button class="auth-btn secondary" id="googleAuthBtn" onclick="handleGoogleAuth()">
-                Continue with Google
-            </button>
-        </div>
-
-        <!-- ОСНОВНОЙ ИНТЕРФЕЙС -->
-        <div id="mainInterface" style="display:none; flex-direction: column; height: 100%;">
-            <div class="header">
-                <div class="header-left">
-                    <h1>Life Tracker</h1>
-                    <p class="date" id="dateDisplay"></p>
-                </div>
-                <button class="logout-btn" onclick="logout()">Logout</button>
-            </div>
-
-            <div class="rings-container" id="ringsContainer">
-                <div class="ring-group iman active" data-category="iman" onclick="selectCategory('iman')">
-                    <div class="ring-wrapper">
-                        <svg viewBox="0 0 52 52">
-                            <circle class="ring-bg" cx="26" cy="26" r="22"/>
-                            <circle class="ring-fill" cx="26" cy="26" r="22" stroke-dasharray="138.23" stroke-dashoffset="138.23" id="ring-iman"/>
-                        </svg>
-                        <div class="ring-label" id="ringLabel-iman">0%</div>
-                    </div>
-                    <span class="ring-group-title">Iman</span>
-                </div>
-                <div class="ring-group studying" data-category="studying" onclick="selectCategory('studying')">
-                    <div class="ring-wrapper">
-                        <svg viewBox="0 0 52 52">
-                            <circle class="ring-bg" cx="26" cy="26" r="22"/>
-                            <circle class="ring-fill" cx="26" cy="26" r="22" stroke-dasharray="138.23" stroke-dashoffset="138.23" id="ring-studying"/>
-                        </svg>
-                        <div class="ring-label" id="ringLabel-studying">0%</div>
-                    </div>
-                    <span class="ring-group-title">Studying</span>
-                </div>
-                <div class="ring-group sport" data-category="sport" onclick="selectCategory('sport')">
-                    <div class="ring-wrapper">
-                        <svg viewBox="0 0 52 52">
-                            <circle class="ring-bg" cx="26" cy="26" r="22"/>
-                            <circle class="ring-fill" cx="26" cy="26" r="22" stroke-dasharray="138.23" stroke-dashoffset="138.23" id="ring-sport"/>
-                        </svg>
-                        <div class="ring-label" id="ringLabel-sport">0%</div>
-                    </div>
-                    <span class="ring-group-title">Sport</span>
-                </div>
-                <div class="ring-group all" onclick="selectCategory('all')">
-                    <div class="ring-wrapper">
-                        <svg viewBox="0 0 52 52">
-                            <circle class="ring-bg" cx="26" cy="26" r="22"/>
-                            <circle class="ring-fill" cx="26" cy="26" r="22" stroke-dasharray="138.23" stroke-dashoffset="138.23" id="ring-all"/>
-                        </svg>
-                        <div class="ring-label" id="ringLabel-all">0%</div>
-                    </div>
-                    <span class="ring-group-title">All</span>
-                </div>
-            </div>
-
-            <div class="tab-content" id="tabContent"></div>
-
-            <div class="bottom-nav">
-                <button class="nav-btn active" data-tab="progress" onclick="switchTab('progress')">
-                    <span class="nav-icon">●</span><span>Progress</span>
-                </button>
-                <button class="nav-btn" data-tab="calendar" onclick="switchTab('calendar')">
-                    <span class="nav-icon">□</span><span>Calendar</span>
-                </button>
-                <button class="nav-btn" data-tab="community" onclick="switchTab('community')">
-                    <span class="nav-icon">👥</span><span>Community</span>
-                </button>
-                <button class="nav-btn" data-tab="profile" onclick="switchTab('profile')">
-                    <span class="nav-icon">◇</span><span>Profile</span>
-                </button>
-            </div>
-        </div>
+  <div class="app" id="app">
+    <div class="auth-screen" id="authScreen">
+      <div class="brand-mark"><span></span></div>
+      <div class="auth-title">Life Track</div>
+      <div class="auth-sub">Прогресс вместе — кольца на день, календарь и группы друзей.</div>
+      <div class="auth-tabs">
+        <button class="auth-tab active" data-mode="login" onclick="switchAuthMode('login')">Вход</button>
+        <button class="auth-tab" data-mode="register" onclick="switchAuthMode('register')">Регистрация</button>
+      </div>
+      <input class="field" id="authName" placeholder="Имя" style="display:none">
+      <input class="field" id="authEmail" type="email" placeholder="Email" autocomplete="email">
+      <input class="field" id="authPassword" type="password" placeholder="Пароль" autocomplete="current-password">
+      <div class="auth-error" id="authError"></div>
+      <button class="btn btn-primary" id="authSubmitBtn" onclick="handleAuth()">Войти</button>
+      <button class="btn btn-ghost" onclick="handleGoogleAuth()">Продолжить с Google</button>
     </div>
 
-    <script>
-        const firebaseConfig = {
-  apiKey: "AIzaSyC-x7jiDvqOa-F2Mi-1KySm1cxWD3gpbSs",
-  authDomain: "life-tracker-community.firebaseapp.com",
-  projectId: "life-tracker-community",
-  storageBucket: "life-tracker-community.firebasestorage.app",
-  messagingSenderId: "163021030700",
-  appId: "1:163021030700:web:2aef8afec8a35455b61889"
-        };
+    <div id="mainInterface">
+      <div class="topbar">
+        <div>
+          <h1 id="pageTitle">Сегодня</h1>
+          <p class="date" id="dateDisplay"></p>
+        </div>
+        <button class="icon-btn" onclick="logout()">Выйти</button>
+      </div>
 
-        // Инициализация Firebase
-        firebase.initializeApp(firebaseConfig);
-        const auth = firebase.auth();
-        const db = firebase.firestore();
+      <div class="rings" id="ringsContainer"></div>
+      <div class="content" id="tabContent"></div>
 
-        // ==================== ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ ====================
-        const CIRCUMFERENCE = 2 * Math.PI * 22;
-        let currentUser = null;
-        let appData = {
-            user: { name: '', level: 1, xp: 0, streak: 0 },
-            tasks: [],
-            selectedCategory: 'iman',
-            currentTab: 'progress',
-            friends: []
-        };
-        let calendarMonth = new Date().getMonth();
-        let calendarYear = new Date().getFullYear();
-        let authMode = 'login';
+      <nav class="bottom-nav">
+        <button class="nav-btn active" data-tab="progress" onclick="switchTab('progress')">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 8 8"/></svg>
+          Сегодня
+        </button>
+        <button class="nav-btn" data-tab="calendar" onclick="switchTab('calendar')">
+          <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>
+          Календарь
+        </button>
+        <button class="nav-btn" data-tab="groups" onclick="switchTab('groups')">
+          <svg viewBox="0 0 24 24"><path d="M16 11a3 3 0 1 0-2.8-4"/><path d="M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M3.5 19a5.5 5.5 0 0 1 9 0"/><path d="M13 15.5a5.5 5.5 0 0 1 7.5 3.5"/></svg>
+          Группы
+        </button>
+        <button class="nav-btn" data-tab="profile" onclick="switchTab('profile')">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 19a7 7 0 0 1 14 0"/></svg>
+          Профиль
+        </button>
+      </nav>
+    </div>
 
-        // ==================== АВТОРИЗАЦИЯ ====================
-        function switchAuthMode(mode) {
-            authMode = mode;
-            document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
-            document.querySelector(`.auth-tab[data-mode="${mode}"]`).classList.add('active');
-            document.getElementById('authName').style.display = mode === 'register' ? 'block' : 'none';
-            document.getElementById('authSubmitBtn').textContent = mode === 'login' ? 'Sign In' : 'Sign Up';
-            document.getElementById('authError').textContent = '';
+    <div class="toast" id="toast"></div>
+    <div class="modal-backdrop" id="modal" onclick="closeModal(event)">
+      <div class="modal" id="modalBody"></div>
+    </div>
+  </div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyC-x7jiDvqOa-F2Mi-1KySm1cxWD3gpbSs",
+      authDomain: "life-tracker-community.firebaseapp.com",
+      projectId: "life-tracker-community",
+      storageBucket: "life-tracker-community.firebasestorage.app",
+      messagingSenderId: "163021030700",
+      appId: "1:163021030700:web:2aef8afec8a35455b61889"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+
+    const RING_COLORS = ['#e11d48', '#0d9488', '#d97706'];
+    const DEFAULT_RINGS = [
+      { id: 'r0', name: 'Учёба', color: RING_COLORS[0] },
+      { id: 'r1', name: 'Спорт', color: RING_COLORS[1] },
+      { id: 'r2', name: 'Фокус', color: RING_COLORS[2] }
+    ];
+    const CIRC = 2 * Math.PI * 22;
+
+    let currentUser = null;
+    let authMode = 'login';
+    let calendarMonth = new Date().getMonth();
+    let calendarYear = new Date().getFullYear();
+    let selectedDay = null;
+    let selectedGroupId = null;
+    let taskMode = 'once'; // once | daily
+    let shareNewTasks = false; // default: private
+    let expandedMemberUid = null;
+    let unsubscribers = [];
+
+    const state = {
+      user: { name: '', publicId: '', rings: [...DEFAULT_RINGS], streak: 0, shareLevel: 'rings' },
+      tasks: [],
+      templates: [],
+      dayHistory: {},
+      groups: [],
+      groupMembers: {},
+      selectedRing: 'all',
+      currentTab: 'progress'
+    };
+
+    // ---------- helpers ----------
+    function todayStr(d = new Date()) {
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+    function escapeHtml(t) {
+      const d = document.createElement('div');
+      d.textContent = t ?? '';
+      return d.innerHTML;
+    }
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+    function makePublicId() {
+      const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let id = '';
+      for (let i = 0; i < 6; i++) id += alphabet[Math.floor(Math.random() * alphabet.length)];
+      return id;
+    }
+    function progressColor(pct) {
+      // Smooth red → green via HSL (0 → 142)
+      const p = Math.max(0, Math.min(100, pct)) / 100;
+      const h = p * 142;
+      const s = 78 - p * 8;
+      const l = 48 - p * 8;
+      return `hsl(${h}, ${s}%, ${l}%)`;
+    }
+    function ringById(id) {
+      return state.user.rings.find(r => r.id === id);
+    }
+    function tasksFor(ringId, date = todayStr()) {
+      return state.tasks.filter(t => t.date === date && (ringId === 'all' || t.ringId === ringId));
+    }
+    function ringProgress(ringId, date = todayStr()) {
+      const list = tasksFor(ringId, date);
+      if (!list.length) return state.dayHistory[date]?.rings?.[ringId] ?? 0;
+      return Math.round(list.filter(t => t.completed).length / list.length * 100);
+    }
+    function dayProgress(date = todayStr()) {
+      const list = state.tasks.filter(t => t.date === date);
+      if (!list.length) return state.dayHistory[date]?.overall ?? 0;
+      return Math.round(list.filter(t => t.completed).length / list.length * 100);
+    }
+
+    // ---------- auth ----------
+    function switchAuthMode(mode) {
+      authMode = mode;
+      document.querySelectorAll('.auth-tab').forEach(t => t.classList.toggle('active', t.dataset.mode === mode));
+      document.getElementById('authName').style.display = mode === 'register' ? 'block' : 'none';
+      document.getElementById('authSubmitBtn').textContent = mode === 'login' ? 'Войти' : 'Создать аккаунт';
+      document.getElementById('authError').textContent = '';
+    }
+
+    async function ensureUserDoc(user, name) {
+      const ref = db.collection('users').doc(user.uid);
+      const snap = await ref.get();
+      if (!snap.exists) {
+        let publicId = makePublicId();
+        // rare collision retry
+        for (let i = 0; i < 3; i++) {
+          const clash = await db.collection('users').where('publicId', '==', publicId).limit(1).get();
+          if (clash.empty) break;
+          publicId = makePublicId();
         }
-
-        async function handleAuth() {
-            const email = document.getElementById('authEmail').value.trim();
-            const password = document.getElementById('authPassword').value;
-            const name = document.getElementById('authName').value.trim();
-            const errorEl = document.getElementById('authError');
-            
-            errorEl.textContent = '';
-            
-            if (!email || !password) {
-                errorEl.textContent = 'Please fill all fields';
-                return;
-            }
-            
-            if (authMode === 'register' && !name) {
-                errorEl.textContent = 'Please enter your name';
-                return;
-            }
-
-            try {
-                if (authMode === 'register') {
-                    const cred = await auth.createUserWithEmailAndPassword(email, password);
-                    await db.collection('users').doc(cred.user.uid).set({
-                        name: name,
-                        email: email,
-                        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-                        level: 1,
-                        xp: 0,
-                        streak: 0
-                    });
-                } else {
-                    await auth.signInWithEmailAndPassword(email, password);
-                }
-            } catch (error) {
-                errorEl.textContent = error.message;
-            }
-        }
-
-        async function handleGoogleAuth() {
-            const provider = new firebase.auth.GoogleAuthProvider();
-            try {
-                const result = await auth.signInWithPopup(provider);
-                const userDoc = await db.collection('users').doc(result.user.uid).get();
-                if (!userDoc.exists) {
-                    await db.collection('users').doc(result.user.uid).set({
-                        name: result.user.displayName || '',
-                        email: result.user.email,
-                        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-                        level: 1,
-                        xp: 0,
-                        streak: 0
-                    });
-                }
-            } catch (error) {
-                document.getElementById('authError').textContent = error.message;
-            }
-        }
-
-        async function logout() {
-            await auth.signOut();
-            currentUser = null;
-            appData = { user: { name: '', level: 1, xp: 0, streak: 0 }, tasks: [], selectedCategory: 'iman', currentTab: 'progress', friends: [] };
-            showAuthScreen();
-        }
-
-        function showAuthScreen() {
-            document.getElementById('authScreen').classList.remove('hidden');
-            document.getElementById('mainInterface').style.display = 'none';
-        }
-
-        function showMainInterface() {
-            document.getElementById('authScreen').classList.add('hidden');
-            document.getElementById('mainInterface').style.display = 'flex';
-        }
-
-        // Слушатель авторизации
-        auth.onAuthStateChanged(async (user) => {
-            if (user) {
-                currentUser = user;
-                showMainInterface();
-                await loadUserData();
-                renderAll();
-            } else {
-                showAuthScreen();
-            }
+        await ref.set({
+          name: name || user.displayName || 'User',
+          email: user.email || '',
+          publicId,
+          rings: DEFAULT_RINGS,
+          streak: 0,
+          shareLevel: 'rings',
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
         });
+      } else {
+        const data = snap.data();
+        const patch = {};
+        if (!data.publicId) patch.publicId = makePublicId();
+        if (!data.rings) patch.rings = DEFAULT_RINGS;
+        if (Object.keys(patch).length) await ref.update(patch);
+      }
+    }
 
-        // ==================== РАБОТА С ДАННЫМИ ====================
-        async function loadUserData() {
-            if (!currentUser) return;
-            
-            // Загружаем профиль
-            const userDoc = await db.collection('users').doc(currentUser.uid).get();
-            if (userDoc.exists) {
-                appData.user = { ...appData.user, ...userDoc.data() };
-            }
-
-            // Загружаем задачи на сегодня
-            const today = todayStr();
-            const tasksSnap = await db.collection('users').doc(currentUser.uid)
-                .collection('tasks').where('date', '==', today).get();
-            appData.tasks = [];
-            tasksSnap.forEach(doc => {
-                appData.tasks.push({ id: doc.id, ...doc.data() });
-            });
-
-            // Загружаем друзей
-            const friendsSnap = await db.collection('users').doc(currentUser.uid)
-                .collection('friends').get();
-            appData.friends = [];
-            
-            // Для каждого друга загружаем его профиль
-            for (const friendDoc of friendsSnap.docs) {
-                const friendData = friendDoc.data();
-                const friendUserDoc = await db.collection('users').doc(friendData.friendId).get();
-                if (friendUserDoc.exists) {
-                    const friendProfile = friendUserDoc.data();
-                    // Загружаем задачи друга на сегодня
-                    const friendTasksSnap = await db.collection('users').doc(friendData.friendId)
-                        .collection('tasks').where('date', '==', today).get();
-                    const friendTasks = [];
-                    friendTasksSnap.forEach(t => friendTasks.push(t.data()));
-                    
-                    appData.friends.push({
-                        id: friendData.friendId,
-                        name: friendProfile.name || 'User',
-                        tasks: friendTasks
-                    });
-                }
-            }
+    async function handleAuth() {
+      const email = document.getElementById('authEmail').value.trim();
+      const password = document.getElementById('authPassword').value;
+      const name = document.getElementById('authName').value.trim();
+      const err = document.getElementById('authError');
+      err.textContent = '';
+      if (!email || !password) { err.textContent = 'Заполните email и пароль'; return; }
+      if (authMode === 'register' && !name) { err.textContent = 'Укажите имя'; return; }
+      try {
+        if (authMode === 'register') {
+          const cred = await auth.createUserWithEmailAndPassword(email, password);
+          await ensureUserDoc(cred.user, name);
+        } else {
+          await auth.signInWithEmailAndPassword(email, password);
         }
+      } catch (e) {
+        err.textContent = e.message;
+      }
+    }
 
-        async function saveTask(task) {
-            if (!currentUser) return;
-            const today = todayStr();
-            
-            if (task.firestoreId) {
-                // Обновляем существующую
-                await db.collection('users').doc(currentUser.uid)
-                    .collection('tasks').doc(task.firestoreId).update({
-                        completed: task.completed
-                    });
-            } else {
-                // Создаём новую
-                const docRef = await db.collection('users').doc(currentUser.uid)
-                    .collection('tasks').add({
-                        text: task.text,
-                        category: task.category,
-                        completed: task.completed,
-                        date: today,
-                        createdAt: firebase.firestore.FieldValue.serverTimestamp()
-                    });
-                task.firestoreId = docRef.id;
-            }
+    async function handleGoogleAuth() {
+      try {
+        const result = await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
+        await ensureUserDoc(result.user, result.user.displayName);
+      } catch (e) {
+        document.getElementById('authError').textContent = e.message;
+      }
+    }
+
+    async function logout() {
+      cleanupListeners();
+      await auth.signOut();
+      currentUser = null;
+      selectedGroupId = null;
+      document.getElementById('authScreen').classList.remove('hidden');
+      document.getElementById('mainInterface').style.display = 'none';
+    }
+
+    function cleanupListeners() {
+      unsubscribers.forEach(fn => { try { fn(); } catch (_) {} });
+      unsubscribers = [];
+    }
+
+    auth.onAuthStateChanged(async (user) => {
+      if (!user) {
+        document.getElementById('authScreen').classList.remove('hidden');
+        document.getElementById('mainInterface').style.display = 'none';
+        return;
+      }
+      currentUser = user;
+      await ensureUserDoc(user);
+      document.getElementById('authScreen').classList.add('hidden');
+      document.getElementById('mainInterface').style.display = 'flex';
+      await bootData();
+    });
+
+    // ---------- data ----------
+    async function bootData() {
+      cleanupListeners();
+      const uref = db.collection('users').doc(currentUser.uid);
+
+      unsubscribers.push(uref.onSnapshot(snap => {
+        if (!snap.exists) return;
+        const data = snap.data();
+        state.user = {
+          name: data.name || '',
+          publicId: data.publicId || '',
+          rings: (data.rings && data.rings.length === 3) ? data.rings : DEFAULT_RINGS,
+          streak: data.streak || 0,
+          shareLevel: data.shareLevel || 'rings'
+        };
+        renderAll();
+      }));
+
+      // templates (daily habits)
+      unsubscribers.push(uref.collection('templates').onSnapshot(async snap => {
+        state.templates = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        await ensureTodayFromTemplates();
+      }));
+
+      // today's tasks + recent history tasks (last 40 days for calendar)
+      const from = new Date();
+      from.setDate(from.getDate() - 45);
+      unsubscribers.push(
+        uref.collection('tasks').where('date', '>=', todayStr(from)).onSnapshot(snap => {
+          state.tasks = snap.docs.map(d => ({ firestoreId: d.id, ...d.data() }));
+          saveDaySnapshot();
+          renderAll();
+        })
+      );
+
+      unsubscribers.push(
+        uref.collection('dayHistory').onSnapshot(snap => {
+          state.dayHistory = {};
+          snap.docs.forEach(d => { state.dayHistory[d.id] = d.data(); });
+          renderAll();
+        })
+      );
+
+      await loadGroups();
+    }
+
+    async function ensureTodayFromTemplates() {
+      if (!currentUser || !state.templates.length) return;
+      const today = todayStr();
+      const existing = state.tasks.filter(t => t.date === today && t.templateId);
+      const existingIds = new Set(existing.map(t => t.templateId));
+      const batch = db.batch();
+      let n = 0;
+      for (const tpl of state.templates) {
+        if (!tpl.active && tpl.active !== undefined) continue;
+        if (existingIds.has(tpl.id)) continue;
+        const ref = db.collection('users').doc(currentUser.uid).collection('tasks').doc();
+        batch.set(ref, {
+          text: tpl.text,
+          ringId: tpl.ringId,
+          completed: false,
+          date: today,
+          type: 'daily',
+          shared: !!tpl.shared,
+          templateId: tpl.id,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        n++;
+      }
+      if (n) await batch.commit();
+    }
+
+    let _snapTimer = null;
+    let _lastSnapKey = '';
+    function saveDaySnapshot() {
+      if (!currentUser) return;
+      clearTimeout(_snapTimer);
+      _snapTimer = setTimeout(async () => {
+        const today = todayStr();
+        const rings = {};
+        state.user.rings.forEach(r => { rings[r.id] = ringProgress(r.id, today); });
+        const overall = dayProgress(today);
+        const sharedTasks = state.tasks
+          .filter(t => t.date === today && t.shared)
+          .map(t => ({
+            text: t.text,
+            ringId: t.ringId,
+            completed: !!t.completed,
+            type: t.type || 'once'
+          }));
+        const streak = computeStreak(overall);
+        const key = JSON.stringify({ today, overall, rings, streak, sharedTasks });
+        if (key === _lastSnapKey) return;
+        _lastSnapKey = key;
+        const payload = { overall, rings, updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
+        try {
+          await db.collection('users').doc(currentUser.uid).set({
+            todayProgress: { date: today, overall, rings, sharedTasks },
+            streak
+          }, { merge: true });
+          await db.collection('users').doc(currentUser.uid).collection('dayHistory').doc(today).set(payload, { merge: true });
+        } catch (e) {
+          console.warn('snapshot save failed', e);
         }
+      }, 400);
+    }
 
-        async function deleteTaskFromDB(task) {
-            if (!currentUser || !task.firestoreId) return;
-            await db.collection('users').doc(currentUser.uid)
-                .collection('tasks').doc(task.firestoreId).delete();
+    function computeStreak(todayOverall) {
+      let streak = 0;
+      const d = new Date();
+      for (let i = 0; i < 365; i++) {
+        const key = todayStr(d);
+        const overall = key === todayStr() ? todayOverall : (state.dayHistory[key]?.overall ?? 0);
+        const hasTasks = state.tasks.some(t => t.date === key) || state.dayHistory[key];
+        if (i === 0 && !hasTasks) {
+          d.setDate(d.getDate() - 1);
+          continue;
         }
+        if (overall >= 100 || (hasTasks && overall > 0 && overall >= 50)) {
+          // count meaningful days: any day with >=50% or 100%
+          if (overall >= 50) streak++;
+          else break;
+        } else if (i === 0 && overall === 0) {
+          d.setDate(d.getDate() - 1);
+          continue;
+        } else break;
+        d.setDate(d.getDate() - 1);
+      }
+      return streak;
+    }
 
-        async function addFriend(email) {
-            if (!currentUser) return;
-            
-            // Ищем пользователя по email
-            const usersSnap = await db.collection('users').where('email', '==', email).get();
-            if (usersSnap.empty) {
-                alert('User not found');
-                return;
-            }
-            
-            const friendDoc = usersSnap.docs[0];
-            if (friendDoc.id === currentUser.uid) {
-                alert('You cannot add yourself');
-                return;
-            }
-            
-            // Проверяем, не добавлен ли уже
-            const existingSnap = await db.collection('users').doc(currentUser.uid)
-                .collection('friends').doc(friendDoc.id).get();
-            if (existingSnap.exists) {
-                alert('Already in your friends list');
-                return;
-            }
-            
-            // Добавляем друга
-            await db.collection('users').doc(currentUser.uid)
-                .collection('friends').doc(friendDoc.id).set({
-                    friendId: friendDoc.id,
-                    addedAt: firebase.firestore.FieldValue.serverTimestamp()
-                });
-            
-            await loadUserData();
-            renderAll();
-        }
+    async function loadGroups() {
+      if (!currentUser) return;
+      const mem = await db.collection('users').doc(currentUser.uid).collection('memberships').get();
+      const groups = [];
+      for (const m of mem.docs) {
+        const g = await db.collection('groups').doc(m.id).get();
+        if (g.exists) groups.push({ id: g.id, ...g.data(), role: m.data().role || 'member' });
+      }
+      state.groups = groups.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+      if (state.currentTab === 'groups') renderAll();
+    }
 
-        async function removeFriend(friendId) {
-            if (!currentUser) return;
-            await db.collection('users').doc(currentUser.uid)
-                .collection('friends').doc(friendId).delete();
-            await loadUserData();
-            renderAll();
-        }
+    async function loadGroupMembers(groupId) {
+      const g = await db.collection('groups').doc(groupId).get();
+      if (!g.exists) return [];
+      const memberIds = g.data().members || [];
+      const members = [];
+      for (const uid of memberIds) {
+        const u = await db.collection('users').doc(uid).get();
+        if (!u.exists) continue;
+        const data = u.data();
+        members.push({
+          uid,
+          name: data.name || 'User',
+          publicId: data.publicId || '',
+          rings: data.rings || DEFAULT_RINGS,
+          todayProgress: data.todayProgress || { overall: 0, rings: {}, date: '' }
+        });
+      }
+      state.groupMembers[groupId] = members;
+      return members;
+    }
 
-        // ==================== ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ====================
-        function todayStr() {
-            const d = new Date();
-            return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-        }
+    // ---------- actions ----------
+    async function addTask(ringId) {
+      const input = document.getElementById('addInput');
+      if (!input) return;
+      const text = input.value.trim();
+      if (!text) return;
+      const today = todayStr();
+      const shared = !!shareNewTasks;
+      if (taskMode === 'daily') {
+        const tpl = await db.collection('users').doc(currentUser.uid).collection('templates').add({
+          text, ringId, active: true, shared,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        await db.collection('users').doc(currentUser.uid).collection('tasks').add({
+          text, ringId, completed: false, date: today, type: 'daily', shared, templateId: tpl.id,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+      } else {
+        await db.collection('users').doc(currentUser.uid).collection('tasks').add({
+          text, ringId, completed: false, date: today, type: 'once', shared,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+      }
+      input.value = '';
+      toast(shared ? 'Задача видна в группах' : 'Задача только для вас');
+    }
 
-        function getTasksForDate(category, date) {
-            return appData.tasks.filter(t => t.category === category && t.date === date);
-        }
+    async function toggleTask(id) {
+      const task = state.tasks.find(t => t.firestoreId === id);
+      if (!task) return;
+      await db.collection('users').doc(currentUser.uid).collection('tasks').doc(id)
+        .update({ completed: !task.completed });
+    }
 
-        function getCategoryProgress(category, date) {
-            const tasks = getTasksForDate(category, date);
-            if (tasks.length === 0) return 0;
-            return Math.round((tasks.filter(t => t.completed).length / tasks.length) * 100);
-        }
+    async function toggleTaskShare(id) {
+      const task = state.tasks.find(t => t.firestoreId === id);
+      if (!task) return;
+      const shared = !task.shared;
+      await db.collection('users').doc(currentUser.uid).collection('tasks').doc(id)
+        .update({ shared });
+      if (task.templateId) {
+        await db.collection('users').doc(currentUser.uid).collection('templates').doc(task.templateId)
+          .update({ shared });
+      }
+      toast(shared ? 'Теперь видно в группах' : 'Скрыто из групп');
+    }
 
-        function getAllProgress(date) {
-            const allTasks = appData.tasks.filter(t => t.date === date);
-            if (allTasks.length === 0) return 0;
-            return Math.round((allTasks.filter(t => t.completed).length / allTasks.length) * 100);
-        }
+    async function deleteTask(id) {
+      const task = state.tasks.find(t => t.firestoreId === id);
+      if (!task) return;
+      await db.collection('users').doc(currentUser.uid).collection('tasks').doc(id).delete();
+      if (task.templateId) {
+        await db.collection('users').doc(currentUser.uid).collection('templates').doc(task.templateId).delete();
+      }
+    }
 
-        function updateRing(category, percent) {
-            const ring = document.getElementById('ring-' + category);
-            const label = document.getElementById('ringLabel-' + category);
-            if (!ring || !label) return;
-            const offset = CIRCUMFERENCE - (percent / 100) * CIRCUMFERENCE;
-            ring.style.strokeDashoffset = offset;
-            label.textContent = percent + '%';
-        }
+    async function renameRing(index, name) {
+      const rings = state.user.rings.map((r, i) => i === index ? { ...r, name: name.slice(0, 18) || r.name } : r);
+      await db.collection('users').doc(currentUser.uid).update({ rings });
+    }
 
-        function updateAllRings() {
-            const today = todayStr();
-            updateRing('iman', getCategoryProgress('iman', today));
-            updateRing('studying', getCategoryProgress('studying', today));
-            updateRing('sport', getCategoryProgress('sport', today));
-            updateRing('all', getAllProgress(today));
-        }
+    async function saveProfileName(name) {
+      await db.collection('users').doc(currentUser.uid).update({ name: name.slice(0, 40) });
+    }
 
-        function highlightRing(category) {
-            document.querySelectorAll('.ring-group').forEach(g => g.classList.remove('active'));
-            const el = document.querySelector(`.ring-group[data-category="${category}"]`);
-            if (el) el.classList.add('active');
-        }
+    async function createGroup(name) {
+      const clean = name.trim().slice(0, 40);
+      if (!clean) return;
+      const inviteCode = makePublicId();
+      const ref = db.collection('groups').doc();
+      await ref.set({
+        name: clean,
+        inviteCode,
+        createdBy: currentUser.uid,
+        members: [currentUser.uid],
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      await db.collection('users').doc(currentUser.uid).collection('memberships').doc(ref.id).set({
+        role: 'owner',
+        joinedAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      await loadGroups();
+      selectedGroupId = ref.id;
+      toast('Группа создана');
+      renderAll();
+    }
 
-        function recalcUserStats() {
-            const today = todayStr();
-            const allTasks = appData.tasks.filter(t => t.date === today);
-            const completed = allTasks.filter(t => t.completed).length;
-            appData.user.xp = completed * 10;
-            appData.user.level = Math.floor(appData.user.xp / 50) + 1;
-            let streak = 0;
-            let checkDate = new Date();
-            while (true) {
-                const ds = checkDate.getFullYear() + '-' + String(checkDate.getMonth() + 1).padStart(2, '0') + '-' + String(checkDate.getDate()).padStart(2, '0');
-                const dayTasks = appData.tasks.filter(t => t.date === ds);
-                if (dayTasks.length > 0 && dayTasks.some(t => t.completed)) {
-                    streak++;
-                    checkDate.setDate(checkDate.getDate() - 1);
-                } else if (ds === today && dayTasks.length === 0) {
-                    checkDate.setDate(checkDate.getDate() - 1);
-                } else {
-                    break;
-                }
-            }
-            appData.user.streak = streak;
-            
-            // Сохраняем в Firestore
-            if (currentUser) {
-                db.collection('users').doc(currentUser.uid).update({
-                    level: appData.user.level,
-                    xp: appData.user.xp,
-                    streak: appData.user.streak
-                }).catch(err => console.log('Update stats error:', err));
-            }
-        }
+    async function joinGroupByCode(code) {
+      const clean = code.trim().toUpperCase();
+      if (!clean) return;
+      const snap = await db.collection('groups').where('inviteCode', '==', clean).limit(1).get();
+      if (snap.empty) { toast('Код не найден'); return; }
+      const doc = snap.docs[0];
+      const data = doc.data();
+      if ((data.members || []).includes(currentUser.uid)) { toast('Вы уже в группе'); return; }
+      await doc.ref.update({ members: firebase.firestore.FieldValue.arrayUnion(currentUser.uid) });
+      await db.collection('users').doc(currentUser.uid).collection('memberships').doc(doc.id).set({
+        role: 'member',
+        joinedAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      await loadGroups();
+      selectedGroupId = doc.id;
+      toast('Вы в группе');
+      renderAll();
+    }
 
-        function getFriendProgress(friend) {
-            const categories = ['iman', 'studying', 'sport'];
-            const result = {};
-            categories.forEach(cat => {
-                const tasks = friend.tasks.filter(t => t.category === cat);
-                if (tasks.length === 0) result[cat] = 0;
-                else result[cat] = Math.round((tasks.filter(t => t.completed).length / tasks.length) * 100);
-            });
-            result.all = getAllProgressFromTasks(friend.tasks);
-            return result;
-        }
+    async function inviteByPublicId(groupId, publicId) {
+      const clean = publicId.trim().toUpperCase();
+      if (!clean) return;
+      const users = await db.collection('users').where('publicId', '==', clean).limit(1).get();
+      if (users.empty) { toast('ID не найден'); return; }
+      const uid = users.docs[0].id;
+      if (uid === currentUser.uid) { toast('Это вы'); return; }
+      await db.collection('groups').doc(groupId).update({
+        members: firebase.firestore.FieldValue.arrayUnion(uid)
+      });
+      await db.collection('users').doc(uid).collection('memberships').doc(groupId).set({
+        role: 'member',
+        joinedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        invitedBy: currentUser.uid
+      }, { merge: true });
+      await loadGroupMembers(groupId);
+      toast('Участник добавлен');
+      renderAll();
+    }
 
-        function getAllProgressFromTasks(tasks) {
-            if (tasks.length === 0) return 0;
-            return Math.round((tasks.filter(t => t.completed).length / tasks.length) * 100);
-        }
+    async function leaveGroup(groupId) {
+      await db.collection('groups').doc(groupId).update({
+        members: firebase.firestore.FieldValue.arrayRemove(currentUser.uid)
+      });
+      await db.collection('users').doc(currentUser.uid).collection('memberships').doc(groupId).delete();
+      selectedGroupId = null;
+      await loadGroups();
+      toast('Вы вышли из группы');
+      renderAll();
+    }
 
-        function escapeHtml(t) {
-            const d = document.createElement('div');
-            d.textContent = t;
-            return d.innerHTML;
-        }
+    function copyText(text) {
+      navigator.clipboard?.writeText(text).then(() => toast('Скопировано')).catch(() => toast(text));
+    }
 
-        // ==================== РЕНДЕРИНГ ====================
-        function renderProgressTab() {
-            const today = todayStr();
-            const categories = ['iman', 'studying', 'sport'];
-            const names = { iman: 'Iman', studying: 'Studying', sport: 'Sport' };
-            const colors = { iman: 'iman', studying: 'studying', sport: 'sport' };
-            const cat = appData.selectedCategory;
-            const catsToShow = cat === 'all' ? categories : [cat];
+    // ---------- render ----------
+    function selectRing(id) {
+      state.selectedRing = id;
+      if (state.currentTab !== 'progress') switchTab('progress');
+      else renderAll();
+    }
 
-            let html = '';
-            catsToShow.forEach(c => {
-                const tasks = getTasksForDate(c, today);
-                const progress = getCategoryProgress(c, today);
-                html += `
-                <div class="category-section" data-category="${c}">
-                    <div class="category-header">
-                        <div class="category-dot ${colors[c]}"></div>
-                        <h3>${names[c]}</h3>
-                        <span class="progress-text">${progress}% · ${tasks.filter(t => t.completed).length}/${tasks.length}</span>
-                    </div>
-                    <div class="task-list" id="taskList-${c}">
-                        ${tasks.length === 0 ? '<div class="empty-hint">No tasks for today</div>' : ''}
-                        ${tasks.map(t => `
-                            <div class="task-item ${t.completed ? 'completed' : ''}" data-task-id="${t.id || t.firestoreId}">
-                                <div class="task-check">✓</div>
-                                <span class="task-text">${escapeHtml(t.text)}</span>
-                                <button class="task-delete" data-task-id="${t.id || t.firestoreId}">×</button>
-                            </div>
-                        `).join('')}
-                    </div>
-                    <div class="add-task-row">
-                        <input type="text" placeholder="Add task..." id="addInput-${c}" maxlength="150">
-                        <button style="background:var(--${c});" id="addBtn-${c}">Add</button>
-                    </div>
-                </div>`;
-            });
+    function switchTab(tab) {
+      state.currentTab = tab;
+      if (tab !== 'groups') selectedGroupId = null;
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      const titles = { progress: 'Сегодня', calendar: 'Календарь', groups: 'Группы', profile: 'Профиль' };
+      document.getElementById('pageTitle').textContent = titles[tab] || 'Life Track';
+      renderAll();
+    }
 
-            document.getElementById('tabContent').innerHTML = html || '<div class="empty-hint">Select a category</div>';
+    function renderRings() {
+      const wrap = document.getElementById('ringsContainer');
+      const show = state.currentTab === 'progress';
+      wrap.style.display = show ? 'grid' : 'none';
+      if (!show) return;
 
-            catsToShow.forEach(c => {
-                const taskList = document.getElementById('taskList-' + c);
-                if (taskList) {
-                    taskList.querySelectorAll('.task-item').forEach(item => {
-                        item.addEventListener('click', function(e) {
-                            if (e.target.classList.contains('task-delete')) return;
-                            toggleTask(this.dataset.taskId);
-                        });
-                    });
-                    taskList.querySelectorAll('.task-delete').forEach(btn => {
-                        btn.addEventListener('click', function(e) {
-                            e.stopPropagation();
-                            e.preventDefault();
-                            deleteTask(this.dataset.taskId);
-                        });
-                    });
-                }
+      const items = [
+        ...state.user.rings.map((r, i) => ({ key: r.id, slot: String(i), name: r.name, pct: ringProgress(r.id) })),
+        { key: 'all', slot: 'all', name: 'День', pct: dayProgress() }
+      ];
 
-                const addBtn = document.getElementById('addBtn-' + c);
-                const input = document.getElementById('addInput-' + c);
-                if (addBtn && input) {
-                    addBtn.addEventListener('click', () => addTask(c));
-                    input.addEventListener('keypress', (e) => {
-                        if (e.key === 'Enter') addTask(c);
-                    });
-                }
-            });
-
-            if (cat !== 'all') {
-                const inp = document.getElementById('addInput-' + cat);
-                if (inp) setTimeout(() => inp.focus(), 100);
-            }
-        }
-
-        function renderCommunityTab() {
-            let html = '<div class="section-title">My Friends</div>';
-            
-            // Добавление друга
-            html += `
-            <div class="add-friend-row">
-                <input type="email" placeholder="Friend's email..." id="friendEmailInput">
-                <button onclick="addFriendByEmail()">Add</button>
-            </div>`;
-
-            if (appData.friends.length === 0) {
-                html += '<div class="empty-hint">No friends yet. Add friends to see their progress!</div>';
-            } else {
-                appData.friends.forEach(friend => {
-                    const progress = getFriendProgress(friend);
-                    html += `
-                    <div class="friend-card">
-                        <div class="friend-header">
-                            <div class="friend-avatar">${friend.name[0]?.toUpperCase() || '?'}</div>
-                            <div class="friend-info">
-                                <div class="friend-name">${escapeHtml(friend.name)}</div>
-                                <div class="friend-status">${progress.all}% completed today</div>
-                            </div>
-                            <button style="background:none;border:none;color:#ef4444;cursor:pointer;font-size:1.2rem;" 
-                                    onclick="removeFriend('${friend.id}')">×</button>
-                        </div>
-                        <div class="friend-progress">
-                            <div class="friend-progress-item">
-                                <div style="color:#7c3aed;">Iman</div>
-                                <div class="friend-progress-value">${progress.iman}%</div>
-                            </div>
-                            <div class="friend-progress-item">
-                                <div style="color:#059669;">Studying</div>
-                                <div class="friend-progress-value">${progress.studying}%</div>
-                            </div>
-                            <div class="friend-progress-item">
-                                <div style="color:#dc2626;">Sport</div>
-                                <div class="friend-progress-value">${progress.sport}%</div>
-                            </div>
-                        </div>
-                    </div>`;
-                });
-            }
-
-            document.getElementById('tabContent').innerHTML = html;
-        }
-
-        function renderCalendarTab() {
-            const year = calendarYear, month = calendarMonth;
-            const mNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-            const dNames = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
-            const firstDay = new Date(year, month, 1);
-            const lastDay = new Date(year, month + 1, 0);
-            const startDow = (firstDay.getDay() + 6) % 7;
-            const days = lastDay.getDate();
-            const today = todayStr();
-
-            let html = `
-            <div class="calendar-header">
-                <button id="calPrevBtn">←</button>
-                <h3>${mNames[month]} ${year}</h3>
-                <button id="calNextBtn">→</button>
+      wrap.innerHTML = items.map(item => {
+        const active = state.selectedRing === item.key;
+        const offset = CIRC - (item.pct / 100) * CIRC;
+        return `
+          <button class="ring ${active ? 'active' : ''}" data-slot="${item.slot}" onclick="selectRing('${item.key}')">
+            <div class="ring-svg-wrap">
+              <svg viewBox="0 0 52 52">
+                <circle class="ring-track" cx="26" cy="26" r="22"/>
+                <circle class="ring-progress" cx="26" cy="26" r="22"
+                  stroke-dasharray="${CIRC}" stroke-dashoffset="${offset}"/>
+              </svg>
+              <div class="ring-pct">${item.pct}%</div>
             </div>
-            <div class="calendar-grid">
-                ${dNames.map(d => `<div class="calendar-day-name">${d}</div>`).join('')}`;
-            for (let i = 0; i < startDow; i++) html += '<div class="calendar-day other-month"></div>';
-            for (let d = 1; d <= days; d++) {
-                const ds = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
-                const im = getCategoryProgress('iman', ds), st = getCategoryProgress('studying', ds), sp = getCategoryProgress('sport', ds);
-                const has = im > 0 || st > 0 || sp > 0;
-                html += `<div class="calendar-day ${ds===today?'today':''}" data-date="${ds}">${d}${has?`<div class="mini-dots">${im>0?'<div class="mini-dot iman"></div>':''}${st>0?'<div class="mini-dot studying"></div>':''}${sp>0?'<div class="mini-dot sport"></div>':''}</div>`:''}</div>`;
-            }
-            html += '</div>';
-            document.getElementById('tabContent').innerHTML = html;
+            <div class="ring-name">${escapeHtml(item.name)}</div>
+          </button>`;
+      }).join('');
 
-            document.getElementById('calPrevBtn').addEventListener('click', () => changeMonth(-1));
-            document.getElementById('calNextBtn').addEventListener('click', () => changeMonth(1));
-            document.querySelectorAll('.calendar-day[data-date]').forEach(day => {
-                day.addEventListener('click', function() { viewDay(this.dataset.date); });
-            });
-        }
+      wrap.classList.toggle('is-focused', state.selectedRing !== 'all');
+    }
 
-        function renderProfileTab() {
-            const u = appData.user;
-            const today = todayStr();
-            const totalTasksAllTime = appData.tasks.length;
-            const completedAllTime = appData.tasks.filter(t => t.completed).length;
-            const todayTasks = appData.tasks.filter(t => t.date === today);
-            const todayCompleted = todayTasks.filter(t => t.completed).length;
+    function renderProgressTab() {
+      const today = todayStr();
+      const ringsToShow = state.selectedRing === 'all'
+        ? state.user.rings
+        : state.user.rings.filter(r => r.id === state.selectedRing);
 
-            let html = `
-            <div class="profile-card">
-                <div class="profile-avatar" id="profileAvatar">${u.name ? u.name[0].toUpperCase() : '?'}</div>
-                <input type="text" class="profile-name-input" id="profileNameInput" 
-                       placeholder="Your name" value="${escapeHtml(u.name)}" maxlength="30">
-                <div class="profile-stats">
-                    <div class="profile-stat"><div class="profile-stat-value">${u.level}</div><div class="profile-stat-label">Level</div></div>
-                    <div class="profile-stat"><div class="profile-stat-value">${u.xp}</div><div class="profile-stat-label">XP</div></div>
-                    <div class="profile-stat"><div class="profile-stat-value">${u.streak}d</div><div class="profile-stat-label">Streak</div></div>
-                    <div class="profile-stat"><div class="profile-stat-value">${todayCompleted}/${todayTasks.length}</div><div class="profile-stat-label">Today</div></div>
+      const eyeOn = `<svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>`;
+      const eyeOff = `<svg viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.1A11 11 0 0 1 12 5c6.5 0 10 7 10 7a18 18 0 0 1-4.2 4.8"/><path d="M6.1 6.1C4 7.8 2.5 10 2 12c0 0 3.5 7 10 7a10 10 0 0 0 4-.8"/></svg>`;
+
+      let html = '';
+      ringsToShow.forEach((ring, idx) => {
+        const color = ring.color || RING_COLORS[idx] || RING_COLORS[0];
+        const list = tasksFor(ring.id, today);
+        const pct = ringProgress(ring.id, today);
+        html += `
+          <section class="panel">
+            <div class="panel-head">
+              <span class="panel-dot" style="background:${color}"></span>
+              <h2>${escapeHtml(ring.name)}</h2>
+              <span class="panel-meta">${pct}% · ${list.filter(t=>t.completed).length}/${list.length}</span>
+            </div>
+            <div>
+              ${list.length ? list.map(t => `
+                <div class="task ${t.completed ? 'done' : ''}" onclick="toggleTask('${t.firestoreId}')">
+                  <div class="check">✓</div>
+                  <div class="task-text">${escapeHtml(t.text)}</div>
+                  ${t.type === 'daily' ? '<span class="task-badge">каждый день</span>' : ''}
+                  <span class="task-badge ${t.shared ? '' : 'private'}">${t.shared ? 'в группе' : 'лично'}</span>
+                  <button class="share-btn ${t.shared ? 'on' : ''}" title="${t.shared ? 'Скрыть из групп' : 'Показать в группах'}"
+                    onclick="event.stopPropagation();toggleTaskShare('${t.firestoreId}')">
+                    ${t.shared ? eyeOn : eyeOff}
+                  </button>
+                  <button class="task-del" onclick="event.stopPropagation();deleteTask('${t.firestoreId}')">×</button>
+                </div>`).join('') : '<div class="empty">Пока нет задач — добавьте первую</div>'}
+            </div>
+            ${state.selectedRing !== 'all' || ringsToShow.length === 1 ? `
+            <div class="composer">
+              <input id="addInput" maxlength="120" placeholder="Новая задача…">
+              <div class="composer-actions">
+                <button class="chip ${taskMode==='once'?'on':''}" id="modeOnce" type="button">1 день</button>
+                <button class="chip ${taskMode==='daily'?'on':''}" id="modeDaily" type="button">каждый день</button>
+                <button class="chip ${shareNewTasks?'on':''}" id="modeShare" type="button">${shareNewTasks ? 'в группе' : 'лично'}</button>
+                <button class="add-btn" id="addBtn" type="button">+</button>
+              </div>
+            </div>` : ''}
+          </section>`;
+      });
+
+      if (state.selectedRing === 'all') {
+        html = `
+          <div class="share-note">Выберите кольцо сверху. Иконка глаза на задаче решает: видно в группах или только вам.</div>
+          ${html}
+          <div class="panel">
+            <div class="panel-head"><h2>Общий день</h2><span class="panel-meta">${dayProgress()}%</span></div>
+            <div class="empty" style="padding:12px 0">Средний прогресс по всем кольцам за сегодня</div>
+          </div>`;
+      }
+
+      document.getElementById('tabContent').innerHTML = html;
+
+      const ringForAdd = state.selectedRing === 'all' ? null : state.selectedRing;
+      if (ringForAdd) {
+        const add = () => addTask(ringForAdd);
+        document.getElementById('addBtn')?.addEventListener('click', add);
+        document.getElementById('addInput')?.addEventListener('keydown', e => { if (e.key === 'Enter') add(); });
+        document.getElementById('modeOnce')?.addEventListener('click', () => { taskMode = 'once'; renderProgressTab(); });
+        document.getElementById('modeDaily')?.addEventListener('click', () => { taskMode = 'daily'; renderProgressTab(); });
+        document.getElementById('modeShare')?.addEventListener('click', () => { shareNewTasks = !shareNewTasks; renderProgressTab(); });
+        setTimeout(() => document.getElementById('addInput')?.focus(), 80);
+      }
+    }
+
+    function renderCalendarTab() {
+      const mNames = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+      const dNames = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+      const first = new Date(calendarYear, calendarMonth, 1);
+      const last = new Date(calendarYear, calendarMonth + 1, 0);
+      const startDow = (first.getDay() + 6) % 7;
+      const today = todayStr();
+      const viewDate = selectedDay || today;
+
+      let days = '';
+      for (let i = 0; i < startDow; i++) days += '<div class="cal-day muted"></div>';
+      for (let d = 1; d <= last.getDate(); d++) {
+        const ds = `${calendarYear}-${String(calendarMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+        const pct = dayProgress(ds);
+        const has = pct > 0 || state.tasks.some(t => t.date === ds) || state.dayHistory[ds];
+        const bg = has ? progressColor(pct) : 'transparent';
+        const fg = has && pct >= 45 ? '#fff' : 'var(--ink)';
+        days += `<button class="cal-day ${ds===today?'today-ring':''}" data-date="${ds}"
+          style="background:${bg};color:${has?fg:'var(--ink)'}">
+          <span class="num">${d}</span>
+        </button>`;
+      }
+
+      const detailPct = dayProgress(viewDate);
+      const ringBars = state.user.rings.map((r, i) => {
+        const p = ringProgress(r.id, viewDate);
+        return `<div class="bar-row">
+          <span style="width:72px">${escapeHtml(r.name)}</span>
+          <div class="bar-track"><div class="bar-fill" style="width:${p}%;background:${r.color||RING_COLORS[i]}"></div></div>
+          <strong style="width:40px;text-align:right">${p}%</strong>
+        </div>`;
+      }).join('');
+
+      document.getElementById('tabContent').innerHTML = `
+        <div class="panel">
+          <div class="cal-head">
+            <button class="cal-nav" id="calPrev">‹</button>
+            <h2>${mNames[calendarMonth]} ${calendarYear}</h2>
+            <button class="cal-nav" id="calNext">›</button>
+          </div>
+          <div class="cal-grid">
+            ${dNames.map(d => `<div class="cal-dow">${d}</div>`).join('')}
+            ${days}
+          </div>
+          <div class="cal-legend"><span>0%</span><div class="legend-bar"></div><span>100%</span></div>
+        </div>
+        <div class="panel day-detail">
+          <h3>${viewDate === today ? 'Сегодня' : viewDate} · ${detailPct}%</h3>
+          ${ringBars || '<div class="empty">Нет данных</div>'}
+        </div>`;
+
+      document.getElementById('calPrev').onclick = () => {
+        calendarMonth--; if (calendarMonth < 0) { calendarMonth = 11; calendarYear--; }
+        renderCalendarTab();
+      };
+      document.getElementById('calNext').onclick = () => {
+        calendarMonth++; if (calendarMonth > 11) { calendarMonth = 0; calendarYear++; }
+        renderCalendarTab();
+      };
+      document.querySelectorAll('.cal-day[data-date]').forEach(el => {
+        el.onclick = () => { selectedDay = el.dataset.date; renderCalendarTab(); };
+      });
+    }
+
+    async function renderGroupsTab() {
+      if (selectedGroupId) {
+        const group = state.groups.find(g => g.id === selectedGroupId);
+        if (!group) { selectedGroupId = null; }
+        else {
+          const members = state.groupMembers[selectedGroupId] || await loadGroupMembers(selectedGroupId);
+          const today = todayStr();
+          document.getElementById('tabContent').innerHTML = `
+            <button class="back-link" onclick="selectedGroupId=null;expandedMemberUid=null;renderAll()">← Все группы</button>
+            <div class="panel">
+              <div class="group-top">
+                <div class="group-avatar">${escapeHtml((group.name||'?')[0].toUpperCase())}</div>
+                <div style="flex:1">
+                  <div class="group-name">${escapeHtml(group.name)}</div>
+                  <div class="group-meta">${members.length} участников · код ${group.inviteCode}</div>
                 </div>
+              </div>
+              <div class="share-note" style="margin-top:12px">
+                Всегда видны <strong>проценты колец</strong>. Текст задачи — только если человек сам отметил её как «в группе».
+                Нажмите на участника, чтобы увидеть его открытые задачи.
+              </div>
+              <div class="row-actions">
+                <button class="btn-sm" onclick="copyText('${group.inviteCode}')">Копировать код</button>
+                <button class="btn-sm" onclick="openInviteModal('${group.id}')">Пригласить по ID</button>
+                <button class="btn-sm danger" onclick="leaveGroup('${group.id}')">Выйти</button>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h2>Прогресс сегодня</h2></div>
+              ${members.map(m => {
+                const tp = m.todayProgress || {};
+                const fresh = tp.date === today;
+                const overall = fresh ? (tp.overall || 0) : 0;
+                const rings = m.rings || DEFAULT_RINGS;
+                const shared = fresh ? (tp.sharedTasks || []) : [];
+                const open = expandedMemberUid === m.uid;
+                const ringName = (id) => rings.find(r => r.id === id)?.name || '';
+                const ringColor = (id, i=0) => rings.find(r => r.id === id)?.color || RING_COLORS[i] || RING_COLORS[0];
+                return `<div class="member-row expandable" onclick="toggleMemberExpand('${m.uid}')">
+                  <div class="ava">${escapeHtml((m.name||'?')[0].toUpperCase())}</div>
+                  <div>
+                    <div style="font-weight:600;font-size:0.9rem">${escapeHtml(m.name)}</div>
+                    <div class="mini-rings" style="margin-top:6px">
+                      ${rings.map((r) => {
+                        const p = fresh ? (tp.rings?.[r.id] || 0) : 0;
+                        return `<span title="${escapeHtml(r.name)}: ${p}%" style="width:10px;height:10px;border-radius:50%;display:inline-block;background:${progressColor(p)}"></span>`;
+                      }).join('')}
+                      ${shared.length ? `<span style="font-size:0.65rem;color:var(--muted);margin-left:4px">${shared.length} откр.</span>` : ''}
+                    </div>
+                  </div>
+                  <strong style="color:${progressColor(overall)}">${overall}%</strong>
+                  ${open ? `<div class="member-detail" onclick="event.stopPropagation()">
+                    ${shared.length ? shared.map((t,i) => `
+                      <div class="shared-task-item ${t.completed ? 'done' : ''}">
+                        <span class="shared-dot" style="background:${ringColor(t.ringId, i)}"></span>
+                        <span>${escapeHtml(t.text)}</span>
+                        <span style="margin-left:auto;font-size:0.65rem">${escapeHtml(ringName(t.ringId))}</span>
+                      </div>`).join('') : '<div class="empty" style="padding:8px 0;text-align:left">Нет открытых задач</div>'}
+                  </div>` : ''}
+                </div>`;
+              }).join('') || '<div class="empty">Пока никого нет</div>'}
             </div>`;
-
-            html += '<div class="section-title">Your Email</div>';
-            html += `<div style="background:white;padding:12px;border-radius:10px;text-align:center;font-size:0.8rem;color:var(--text-secondary);margin-bottom:8px;">
-                ${currentUser ? currentUser.email : ''}
-            </div>`;
-
-            document.getElementById('tabContent').innerHTML = html;
-
-            const nameInput = document.getElementById('profileNameInput');
-            if (nameInput) {
-                nameInput.addEventListener('input', async function() {
-                    appData.user.name = this.value.trim();
-                    const avatar = document.getElementById('profileAvatar');
-                    if (avatar) avatar.textContent = appData.user.name ? appData.user.name[0].toUpperCase() : '?';
-                    if (currentUser) {
-                        await db.collection('users').doc(currentUser.uid).update({ name: appData.user.name });
-                    }
-                });
-            }
+          return;
         }
+      }
 
-        function renderAll() {
-            if (!currentUser) return;
-            updateAllRings();
-            highlightRing(appData.selectedCategory);
-            switch(appData.currentTab) {
-                case 'progress': renderProgressTab(); break;
-                case 'calendar': renderCalendarTab(); break;
-                case 'community': renderCommunityTab(); break;
-                case 'profile': renderProfileTab(); break;
-            }
-            document.getElementById('dateDisplay').textContent =
-                new Date().toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' });
-        }
+      document.getElementById('tabContent').innerHTML = `
+        <div class="share-note">
+          <strong>Гибкий шаринг:</strong> проценты колец видны всегда, а текст задачи — только если вы включили «в группе».
+          Личные задачи остаются скрытыми.
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Новая группа</h2></div>
+          <div class="composer" style="grid-template-columns:1fr auto">
+            <input id="newGroupName" placeholder="Название группы">
+            <button class="add-btn" id="createGroupBtn">Создать</button>
+          </div>
+          <div class="composer" style="grid-template-columns:1fr auto;margin-top:10px">
+            <input id="joinCode" placeholder="Код приглашения" style="text-transform:uppercase">
+            <button class="btn-sm accent" id="joinGroupBtn">Войти</button>
+          </div>
+        </div>
+        ${state.groups.length ? state.groups.map(g => `
+          <div class="panel group-card" onclick="openGroup('${g.id}')">
+            <div class="group-top">
+              <div class="group-avatar">${escapeHtml((g.name||'?')[0].toUpperCase())}</div>
+              <div>
+                <div class="group-name">${escapeHtml(g.name)}</div>
+                <div class="group-meta">${(g.members||[]).length} чел. · ${g.inviteCode}</div>
+              </div>
+            </div>
+          </div>`).join('') : '<div class="empty">Создайте первую группу или войдите по коду</div>'}`;
 
-        // ==================== ДЕЙСТВИЯ ====================
-        function selectCategory(cat) {
-            appData.selectedCategory = cat;
-            if (appData.currentTab !== 'progress') switchTab('progress');
-            else renderAll();
-        }
+      document.getElementById('createGroupBtn')?.addEventListener('click', () => {
+        createGroup(document.getElementById('newGroupName').value);
+      });
+      document.getElementById('joinGroupBtn')?.addEventListener('click', () => {
+        joinGroupByCode(document.getElementById('joinCode').value);
+      });
+    }
 
-        function switchTab(tab) {
-            appData.currentTab = tab;
-            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-            const btn = document.querySelector(`.nav-btn[data-tab="${tab}"]`);
-            if (btn) btn.classList.add('active');
-            renderAll();
-        }
+    function toggleMemberExpand(uid) {
+      expandedMemberUid = expandedMemberUid === uid ? null : uid;
+      renderGroupsTab();
+    }
 
-        async function addTask(category) {
-            const input = document.getElementById('addInput-' + category);
-            if (!input) return;
-            const text = input.value.trim();
-            if (!text) return;
-            
-            const task = {
-                id: Date.now().toString(36) + Math.random().toString(36).substr(2, 5),
-                text, category, completed: false, date: todayStr()
-            };
-            
-            appData.tasks.push(task);
-            await saveTask(task);
-            recalcUserStats();
-            input.value = '';
-            renderAll();
-        }
+    function openGroup(id) {
+      selectedGroupId = id;
+      renderAll();
+    }
 
-        async function toggleTask(taskId) {
-            const task = appData.tasks.find(t => (t.id || t.firestoreId) === taskId);
-            if (!task) return;
-            task.completed = !task.completed;
-            await saveTask(task);
-            recalcUserStats();
-            renderAll();
-        }
+    function openInviteModal(groupId) {
+      document.getElementById('modal').classList.add('open');
+      document.getElementById('modalBody').innerHTML = `
+        <h3>Пригласить по ID</h3>
+        <p>Попросите друга открыть Профиль и скопировать свой ID.</p>
+        <input class="field" id="inviteIdInput" placeholder="Например AB12CD" style="text-transform:uppercase">
+        <button class="btn btn-primary" onclick="inviteByPublicId('${groupId}', document.getElementById('inviteIdInput').value); closeModal()">Добавить</button>
+        <button class="btn btn-ghost" onclick="closeModal()">Отмена</button>`;
+    }
 
-        async function deleteTask(taskId) {
-            const task = appData.tasks.find(t => (t.id || t.firestoreId) === taskId);
-            if (!task) return;
-            await deleteTaskFromDB(task);
-            appData.tasks = appData.tasks.filter(t => (t.id || t.firestoreId) !== taskId);
-            recalcUserStats();
-            renderAll();
-        }
+    function closeModal(e) {
+      if (e && e.target && e.target.id && e.target.id !== 'modal') return;
+      document.getElementById('modal').classList.remove('open');
+    }
 
-        function viewDay(dateStr) {
-            alert(`${dateStr}\n\nIman: ${getCategoryProgress('iman', dateStr)}%\nStudying: ${getCategoryProgress('studying', dateStr)}%\nSport: ${getCategoryProgress('sport', dateStr)}%\n\nTotal: ${getAllProgress(dateStr)}%`);
-        }
+    function renderProfileTab() {
+      const u = state.user;
+      const today = todayStr();
+      const todayTasks = state.tasks.filter(t => t.date === today);
+      document.getElementById('tabContent').innerHTML = `
+        <div class="panel profile-hero">
+          <div class="profile-ava">${escapeHtml((u.name||'?')[0].toUpperCase())}</div>
+          <input class="field" id="profileName" value="${escapeHtml(u.name)}" placeholder="Ваше имя" style="text-align:center;font-weight:700;font-size:1.05rem">
+          <div class="id-box">
+            <div>
+              <div style="font-size:0.68rem;color:var(--muted);margin-bottom:2px">Ваш ID</div>
+              <code id="publicId">${escapeHtml(u.publicId || '------')}</code>
+            </div>
+            <button class="btn-sm" onclick="copyText('${u.publicId||''}')">Копировать</button>
+          </div>
+          <div class="stats">
+            <div class="stat"><strong>${u.streak || 0}</strong><span>Streak</span></div>
+            <div class="stat"><strong>${dayProgress()}%</strong><span>Сегодня</span></div>
+            <div class="stat"><strong>${todayTasks.filter(t=>t.completed).length}/${todayTasks.length}</strong><span>Задачи</span></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Названия колец</h2></div>
+          ${u.rings.map((r, i) => `
+            <div class="ring-edit">
+              <span class="swatch" style="background:${r.color||RING_COLORS[i]}"></span>
+              <input value="${escapeHtml(r.name)}" maxlength="18" data-ring-index="${i}">
+            </div>`).join('')}
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Приватность в группах</h2></div>
+          <p style="font-size:0.82rem;color:var(--muted);line-height:1.45;margin-bottom:8px">
+            Проценты колец видны участникам всегда. Текст задачи — только если вы отметили её как «в группе» (иконка глаза). По умолчанию задачи личные.
+          </p>
+        </div>`;
 
-        function changeMonth(d) {
-            calendarMonth += d;
-            if (calendarMonth < 0) { calendarMonth = 11; calendarYear--; }
-            else if (calendarMonth > 11) { calendarMonth = 0; calendarYear++; }
-            renderAll();
-        }
+      document.getElementById('profileName')?.addEventListener('change', e => saveProfileName(e.target.value.trim()));
+      document.querySelectorAll('[data-ring-index]').forEach(input => {
+        input.addEventListener('change', e => renameRing(+e.target.dataset.ringIndex, e.target.value.trim()));
+      });
+    }
 
-        async function addFriendByEmail() {
-            const input = document.getElementById('friendEmailInput');
-            if (!input) return;
-            const email = input.value.trim();
-            if (!email) return;
-            await addFriend(email);
-            input.value = '';
-        }
+    function renderAll() {
+      if (!currentUser) return;
+      document.getElementById('dateDisplay').textContent =
+        new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
+      renderRings();
+      if (state.currentTab === 'progress') renderProgressTab();
+      else if (state.currentTab === 'calendar') renderCalendarTab();
+      else if (state.currentTab === 'groups') renderGroupsTab();
+      else if (state.currentTab === 'profile') renderProfileTab();
+    }
 
-        // ==================== SERVICE WORKER ====================
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('service-worker.js')
-                    .then(reg => console.log('SW registered'))
-                    .catch(err => console.log('SW error:', err));
-            });
-        }
+    // expose for inline handlers
+    window.switchAuthMode = switchAuthMode;
+    window.handleAuth = handleAuth;
+    window.handleGoogleAuth = handleGoogleAuth;
+    window.logout = logout;
+    window.selectRing = selectRing;
+    window.switchTab = switchTab;
+    window.toggleTask = toggleTask;
+    window.toggleTaskShare = toggleTaskShare;
+    window.deleteTask = deleteTask;
+    window.openGroup = openGroup;
+    window.leaveGroup = leaveGroup;
+    window.copyText = copyText;
+    window.openInviteModal = openInviteModal;
+    window.inviteByPublicId = inviteByPublicId;
+    window.closeModal = closeModal;
+    window.createGroup = createGroup;
+    window.joinGroupByCode = joinGroupByCode;
+    window.toggleMemberExpand = toggleMemberExpand;
+    window.renderAll = renderAll;
+    Object.defineProperty(window, 'selectedGroupId', {
+      get: () => selectedGroupId,
+      set: v => { selectedGroupId = v; }
+    });
+    Object.defineProperty(window, 'expandedMemberUid', {
+      get: () => expandedMemberUid,
+      set: v => { expandedMemberUid = v; }
+    });
 
-        console.log('Life Tracker Community Edition ready');
-    </script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('service-worker.js').catch(() => {});
+      });
+    }
+  </script>
 </body>
 </html>
